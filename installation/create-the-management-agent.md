@@ -1,73 +1,85 @@
-# Installing the OKTA management agent
+# Create the management agent
 
-Download the latest version from the [releases](https://github.com/lithnet/okta-managementagent/releases/) and run the installer on the server that has the FIM synchronization service installed.ls
+Complete the authentication guide for the selected method before starting this walkthrough. You should have the Okta organization URL and either an API token or the OAuth client ID and signing-key details ready.
 
-### Create Management Agent
+## Step 1: Create the management agent
 
-Once the management agent has been installed, you may need to restart the FIM Synchronization Service Client application if you do not see the `Okta (Lithnet)` management agent type listed.
+1. Open MIM Synchronization Service Manager.
+2. Select **Management Agents**.
+3. Select **Create**.
+4. Select **Okta (Lithnet)**.
+5. Enter a name and description.
 
-![](../images/setup-1.png)
+![Creating an Okta management agent in Synchronization Service Manager.](../images/v3/mim-create-management-agent.png)
 
-### Connectivity
+If the management agent type is not listed, close and reopen Synchronization Service Manager. Restart the MIM Synchronization Service if the product was installed or upgraded while the service was running.
 
-| Setting    | Description                                                                                                                                             |
-| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Tenant URL | This is the URL of your Okta domain. Be sure that you DO NOT include the -admin suffix that appears when visiting the admin console of your tenant      |
-| API key    | Create an API key using the [guide provided by Okta](https://developer.okta.com/docs/api/getting\_started/getting\_a\_token)                            |
-| Log file   | Specify the path to a location where the log file will be created. Ensure that the FIM sync engine service account has access to write to this location |
+## Step 2: Configure connectivity
 
-![](../images/setup-2.png)
+Enter the settings for the selected authentication method:
 
-### Global Parameters
+* [API token](../authentication/api-token.md#step-3-configure-mim)
+* [Private JWK](../authentication/private-jwk.md#step-4-configure-mim)
+* [X.509 certificate](../authentication/x509-certificate.md#step-5-configure-mim)
 
-These settings control the behavior of the management agent.
+The tenant URL must be the Okta organization URL, such as `https://example.okta.com`. Do not use the `-admin` hostname.
 
-![](../images/setup-3.png)
+Enter a log file path that the MIM Synchronization Service account can write to. See [Connectivity settings](../configuration/connectivity.md) for the complete field reference.
 
-#### Include built-in groups
+## Step 3: Configure global parameters
 
-This will include groups that are built into Okta itself. These groups have a type of `BUILT_IN` within Okta itself.
+Choose whether to import `BUILT_IN` and `APP_GROUP` groups. These groups are read-only.
 
-#### Include app groups
+Choose whether a user deletion will deactivate the user or permanently delete it.
 
-Allows the management agent to import groups with a type of `APP_GROUP`. These are typically created by external applications, such as the Active Directory agent.
+Choose whether new users will be activated automatically and whether Okta will send an activation email.
 
-The management agent will always import groups of type `OKTA_GROUP` when the `group` object class is selected in the `Select Object Types` page of the management agent configuration.
+![The Global Parameters page.](../images/v3/mim-global-parameters.png)
 
-#### User deprovisioning action
+See [Global settings](../configuration/global-settings.md) for details.
 
-If the management agent is with a deprovisioning action of 'Stage a delete of the object on the next run', you can configure the specific way that objects are deleted.
+## Step 4: Select object types
 
-* _Deactivate_ - Users are deactivated, but not deleted. Deactivated users will not be seen by FIM. Deletes will be confirmed on a delta import. Users must be deleted manually from Okta.
-* _Delete_ - Users will be deactivated and then automatically deleted. Deletes will only be confirmed on the next full import.
+Select `user`, `group`, or both.
 
-#### Activate new users
+With OAuth authentication, only the object types allowed by the granted scopes are displayed. A read scope produces an import-only object type; a manage scope adds the supported export operations. If an expected object type is missing, grant the corresponding read or manage scope in Okta and retrieve the schema again.
 
-Instructs the management agent to automatically activate the users when they are created in Okta. If this option is not selected, the users are place in a `STAGED` status.
+![Selecting the user and group object types.](../images/v3/mim-select-object-types.png)
 
-#### Send activation email to new users
+## Step 5: Select attributes
 
-When the management agent is configured to activate new users, this setting allows you to specify if Okta should send an activation email to new users.
+The `id` attribute is mandatory. Select the attributes required by joins, flows, filters, and reporting. Attribute directions are based on the Okta profile mutability and, for OAuth, whether the app has the read or manage scope.
 
-### Select Object Types
+Selecting `availableFactors`, `enrolledFactors`, or group `member` adds API requests during import. Select them only when the MIM solution needs them. See [Schema and attributes](../configuration/schema.md).
 
-Select the object types that you wish to manage. As API calls are expensive, don't select any object types that you don't need.
+![Selecting user profile and factor attributes.](../images/v3/mim-select-user-attributes.png)
 
-Do note, that the group object type is currently read-only.
+## Step 6: Configure anchors
 
-![](../images/setup-4.png)
+Use `id` as the anchor for both users and groups.
 
-### Select Attributes
+When provisioning a new object, use any unique temporary distinguished name, such as a GUID. The management agent replaces it with the Okta `id` after the object is created.
 
-Select the attributes that you wish to manage. It is important to note that
+## Step 7: Configure synchronization rules
 
-* The `id` attribute is mandatory
-* Selecting the `availableFactors` and `enrolledFactors` attributes will slow down your import process. These attributes each require a separate API call, and therefore can add significantly to the total time an import process will take. Consider the use of these attributes carefully.
+Configure connector filters, joins, projections, and attribute flows for the MIM solution.
 
-### Complete the configuration
+Do not create an outbound flow for `status`. Use `suspended` for suspension and the global settings for activation and deprovisioning.
 
-Configure your attribute flows, filters and join rules as needed.
+Review the object-specific guides before configuring exports:
 
-### Provisioning rules
+* [Users](../operations/users.md)
+* [Groups and membership](../operations/groups.md)
+* [Password management](../operations/passwords.md)
 
-When provisioning new users, use any unique value as the DN, such as a GUID. The actual value does not matter. This will be replaced by the objectId during the confirming import.
+## Step 8: Configure deprovisioning
+
+To deactivate or delete an Okta object, configure MIM to **Stage a delete of the object for the next export run**.
+
+For users, the **User deprovisioning action** global setting determines whether the user is deactivated or permanently deleted.
+
+## Step 9: Create the run profiles
+
+Finish creating the management agent, then follow [Run profiles](../configuration/run-profiles.md) to create the import, synchronization, and export profiles.
+
+Return to [Getting started](getting-started.md#step-6-run-the-first-import) for the first controlled import and synchronization.
