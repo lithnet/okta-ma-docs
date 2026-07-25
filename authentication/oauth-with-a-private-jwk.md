@@ -6,11 +6,11 @@ description: Authenticate to Okta with a private JWK held in a file on the MIM s
 
 The management agent signs its OAuth client assertions with a private JWK read from a file on the MIM server. Okta holds only the matching public JWK.
 
-If you need the private key to be non-exportable or held in hardware, use [an X.509 certificate](x509-certificate.md) instead.
+If you need the private key to be non-exportable or held in hardware, use [an X.509 certificate](oauth-with-an-x509-certificate.md) instead.
 
 ## Step 1: Get a key pair
 
-The easiest option is to let Okta generate one for you. Go to [Create the OAuth service app](oauth-service-app.md), choose **Generate new key** at the key step, and save the private JWK when Okta shows it. Okta generates a 2048-bit RSA pair and displays the private key exactly once.
+The easiest option is to let Okta generate one for you. Go to [Creating the OAuth service app](creating-the-oauth-service-app.md), choose **Generate new key** at the key step, and save the private JWK when Okta shows it. Okta generates a 2048-bit RSA pair and displays the private key exactly once.
 
 Bring your own key pair instead if you need an EC key, a larger RSA key, or you have an existing key-generation process. Register only the public JWK in Okta.
 
@@ -41,7 +41,7 @@ C:\ProgramData\Lithnet\Okta Management Agent\oauth-private.jwk.json
 
 Grant the MIM Synchronization Service account read access to the file, and nothing more. The file must be under 65,536 bytes, although a single JWK won't come anywhere near that limit.
 
-If you haven't created the Okta app yet, follow [Create the OAuth service app](oauth-service-app.md) now, and come back here once the app has its public key, scopes, and admin role.
+If you haven't created the Okta app yet, work through [Creating the OAuth service app](creating-the-oauth-service-app.md) now, and come back here once the app has its public key, scopes, and admin role.
 
 ## Step 3: Configure MIM
 
@@ -66,8 +66,8 @@ Retrieve the management agent schema. The object types and attribute directions 
 
 If it fails, see [private JWK troubleshooting](../administration/troubleshooting.md#private-jwk).
 
-Then continue with [Create the management agent](../installation/create-the-management-agent.md).
+Then continue with [Creating the management agent](../configuration/creating-the-management-agent.md).
 
 ## Replacing the key
 
-See [Key and certificate rotation](dpop-and-key-rotation.md).
+See [Key and certificate rotation](key-and-certificate-rotation.md).

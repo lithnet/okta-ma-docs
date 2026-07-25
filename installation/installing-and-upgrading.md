@@ -2,7 +2,7 @@
 description: Install the management agent on a MIM Synchronization Service server, or upgrade an existing installation.
 ---
 
-# Install or upgrade
+# Installing and upgrading
 
 Download the MSI from the [releases page](https://github.com/lithnet/okta-managementagent/releases) and run it on the MIM Synchronization Service server, signed in as a local administrator. Confirm the [system requirements](system-requirements.md) first.
 
@@ -22,7 +22,7 @@ Then confirm the management agent type is registered:
 
 If it is not listed, close and reopen Synchronization Service Manager, then restart the MIM Synchronization Service.
 
-Next, prepare Okta using the guide for your [authentication method](authentication.md), then follow [Create the management agent](create-the-management-agent.md).
+Next, prepare Okta using the guide for your [authentication method](../authentication/choosing-an-authentication-method.md), then continue with [Creating the management agent](../configuration/creating-the-management-agent.md).
 
 ## Upgrade
 

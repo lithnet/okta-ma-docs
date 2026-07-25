@@ -2,7 +2,7 @@
 description: Create the Okta API Services app used by both OAuth authentication methods.
 ---
 
-# Create the OAuth service app
+# Creating the OAuth service app
 
 Both OAuth methods use the same Okta object: an API Services app authenticating with `private_key_jwt`. This page covers creating the app, and the method-specific pages cover the key itself.
 
@@ -12,8 +12,8 @@ You'll need a Super Administrator account to grant the OAuth scopes, as Okta doe
 
 Have the public key ready, or decide that Okta will generate the key pair:
 
-* For [X.509 certificate authentication](x509-certificate.md), create the certificate on the MIM server first and bring its public JWK here.
-* For [private JWK authentication](private-jwk.md), either bring the public half of your own key pair, or let Okta generate a 2048-bit RSA pair while you create the app.
+* For [X.509 certificate authentication](oauth-with-an-x509-certificate.md), create the certificate on the MIM server first and bring its public JWK here.
+* For [private JWK authentication](oauth-with-a-private-jwk.md), either bring the public half of your own key pair, or let Okta generate a 2048-bit RSA pair while you create the app.
 
 ## Step 1: Create the app
 
@@ -136,7 +136,7 @@ Okta's [DPoP documentation](https://developer.okta.com/docs/guides/dpop/) descri
 
 You should now have the client ID, a registered public key, the OAuth scopes, and an admin role. Continue with:
 
-* [Configure a private JWK in MIM](private-jwk.md#step-3-configure-mim)
-* [Configure an X.509 certificate in MIM](x509-certificate.md#step-5-configure-mim)
+* [Configure a private JWK in MIM](oauth-with-a-private-jwk.md#step-3-configure-mim)
+* [Configure an X.509 certificate in MIM](oauth-with-an-x509-certificate.md#step-5-configure-mim)
 
 Okta's [service app OAuth guide](https://developer.okta.com/docs/guides/implement-oauth-for-okta-serviceapp/-/main/) covers the same configuration from the Okta side.

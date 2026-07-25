@@ -27,7 +27,7 @@ Keep the `OktaMA` object and change only the settings you need. If a setting isn
 }
 ```
 
-Proxy configuration is not set in this file. It comes from the standard .NET environment variables described in [Configure an HTTP proxy](../installation/proxy.md).
+Proxy configuration is not set in this file. It comes from the standard .NET environment variables described in [Configuring an HTTP proxy](../installation/configuring-an-http-proxy.md).
 
 ## UserListPageSize
 

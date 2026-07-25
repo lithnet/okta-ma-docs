@@ -37,7 +37,7 @@ The user schema is built from the base and custom attributes of the default Okta
 
 ## OAuth scopes and the schema
 
-With OAuth authentication, the scopes granted to the service app determine what MIM sees when it retrieves the schema. A read scope presents the object type as import-only, a manage scope adds the supported export operations, and an object type with no scope isn't presented at all. See [Create the OAuth service app](../authentication/oauth-service-app.md).
+With OAuth authentication, the scopes granted to the service app determine what MIM sees when it retrieves the schema. A read scope presents the object type as import-only, a manage scope adds the supported export operations, and an object type with no scope isn't presented at all. See [Creating the OAuth service app](authentication/creating-the-oauth-service-app.md).
 
 API-token authentication always presents both object types with all supported operations, because a token carries no scope information the connector can read. Select only the operations that the token's owning account is allowed to perform.
 
@@ -57,4 +57,4 @@ Group deletes are always permanent and are only confirmed by a full import.
 * Delta import cannot detect an object that was deleted outside MIM. Schedule a periodic full import.
 * Selecting group `member` adds one membership query per imported group, and `availableFactors` and `enrolledFactors` each add one query per imported user.
 * Okta rate limits apply to every import and export, and are shared with everything else using the org.
-* Exports are not transactional. A create can succeed and a following activation, suspension, or membership change can fail. See [Imports and exports](../operations/imports-and-exports.md).
+* Exports are not transactional. A create can succeed and a following activation, suspension, or membership change can fail. See [Imports and exports](operations/imports-and-exports.md).

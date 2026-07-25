@@ -2,7 +2,7 @@
 description: Configure the management agent to import and manage Okta users.
 ---
 
-# Set up user management
+# Setting up user management
 
 ## Step 1: Decide between import-only and management access
 
@@ -11,7 +11,7 @@ With OAuth, grant the service app one of:
 * `okta.users.read` to import users without exporting anything
 * `okta.users.manage` to import, create, and update them
 
-The app also needs an admin role that covers the users and operations MIM will manage, and a resource set if you want to limit its reach. Add the lifecycle and credential permissions if MIM will change user status or passwords. [Create the OAuth service app](../authentication/oauth-service-app.md#step-5-assign-an-admin-role) lists the permission for each operation.
+The app also needs an admin role that covers the users and operations MIM will manage, and a resource set if you want to limit its reach. Add the lifecycle and credential permissions if MIM will change user status or passwords. [Creating the OAuth service app](../authentication/creating-the-oauth-service-app.md#step-5-assign-an-admin-role) lists the permission for each operation.
 
 Retrieve the MIM schema again after any scope change.
 
@@ -63,7 +63,7 @@ The management agent cannot reactivate a deactivated Okta user. With **Deactivat
 
 ## Step 7: Configure password management
 
-If MIM will set or synchronize passwords, see [Set up password management](passwords.md).
+If MIM will set or synchronize passwords, see [Setting up password management](setting-up-password-management.md).
 
 ## Step 8: Test
 

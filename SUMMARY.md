@@ -1,37 +1,37 @@
 # Table of contents
 
 * [Home](README.md)
+* [Supported objects and operations](supported-objects-and-operations.md)
 
-## Getting started
+## Installation
 
-* [Supported objects and operations](getting-started/capabilities.md)
-* [System requirements](installation/system-requirements.md)
 * [Getting started](installation/getting-started.md)
-* [Installation and upgrade](installation/install-and-upgrade.md)
-* [Configure an HTTP proxy](installation/proxy.md)
+* [System requirements](installation/system-requirements.md)
+* [Installing and upgrading](installation/installing-and-upgrading.md)
+* [Configuring an HTTP proxy](installation/configuring-an-http-proxy.md)
 
 ## Authentication
 
-* [Authentication options](installation/authentication.md)
+* [Choosing an authentication method](authentication/choosing-an-authentication-method.md)
 * [API token](authentication/api-token.md)
-* [OAuth service app](authentication/oauth-service-app.md)
-* [OAuth with a private JWK](authentication/private-jwk.md)
-* [OAuth with an X.509 certificate](authentication/x509-certificate.md)
-* [DPoP and key rotation](authentication/dpop-and-key-rotation.md)
+* [OAuth with a private JWK](authentication/oauth-with-a-private-jwk.md)
+* [OAuth with an X.509 certificate](authentication/oauth-with-an-x509-certificate.md)
+* [Creating the OAuth service app](authentication/creating-the-oauth-service-app.md)
+* [Key and certificate rotation](authentication/key-and-certificate-rotation.md)
 
 ## Configuration
 
-* [Create the management agent](installation/create-the-management-agent.md)
-* [Connectivity settings](configuration/connectivity.md)
+* [Creating the management agent](configuration/creating-the-management-agent.md)
+* [Connectivity settings](configuration/connectivity-settings.md)
 * [Global settings](configuration/global-settings.md)
-* [Schema and attributes](configuration/schema.md)
+* [Schema and attributes](configuration/schema-and-attributes.md)
 
 ## Operations
 
-* [Set up user management](operations/users.md)
-* [Set up groups and membership](operations/groups.md)
+* [Setting up user management](operations/setting-up-user-management.md)
+* [Setting up groups and membership](operations/setting-up-groups-and-membership.md)
+* [Setting up password management](operations/setting-up-password-management.md)
 * [Imports and exports](operations/imports-and-exports.md)
-* [Set up password management](operations/passwords.md)
 
 ## Administration
 

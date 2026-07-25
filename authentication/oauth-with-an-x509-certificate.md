@@ -190,7 +190,7 @@ If you need a JWKS document instead, for a JWKS endpoint or the Okta management 
 
 ## Step 4: Register the public key in Okta
 
-Follow [Create the OAuth service app](oauth-service-app.md), pasting the contents of `okta-ma-public.jwk.json` at the public key step. Record the client ID.
+Work through [Creating the OAuth service app](creating-the-oauth-service-app.md), pasting the contents of `okta-ma-public.jwk.json` at the public key step. Record the client ID.
 
 {% hint style="warning" %}
 Provide the JWK file and nothing else. There's no need to export the certificate, and a PFX file would contain the very private key you set out to protect.
@@ -219,8 +219,8 @@ Retrieve the management agent schema. This is the first point at which everythin
 
 If it fails, see [X.509 certificate troubleshooting](../administration/troubleshooting.md#x509-certificate).
 
-Then continue with [Create the management agent](../installation/create-the-management-agent.md).
+Then continue with [Creating the management agent](../configuration/creating-the-management-agent.md).
 
 ## Renewal and replacement
 
-A renewed certificate normally has a new key pair, which means a new thumbprint, and therefore a new `kid`. You'll need to register a new public key in Okta and update the thumbprint in MIM. [Key and certificate rotation](dpop-and-key-rotation.md) shows you how to do this without an outage.
+A renewed certificate normally has a new key pair, which means a new thumbprint, and therefore a new `kid`. You'll need to register a new public key in Okta and update the thumbprint in MIM. [Key and certificate rotation](key-and-certificate-rotation.md) shows you how to do this without an outage.

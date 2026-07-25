@@ -10,17 +10,17 @@ This guide walks you through setting up the management agent from start to finis
 
 Decide whether MIM will import users, groups, or both, and whether it will only import them or also write changes back. This determines which OAuth scopes and Okta admin permissions you'll need, so it's worth deciding before you set anything up in Okta.
 
-[Supported objects and operations](../getting-started/capabilities.md) lists what is available.
+[Supported objects and operations](../supported-objects-and-operations.md) lists what is available.
 
 ## Step 2: Choose an authentication method
 
 Choose one of the following:
 
 * [API token](../authentication/api-token.md), the quickest to set up
-* [OAuth with a private JWK](../authentication/private-jwk.md), when a key file on the MIM server is acceptable
-* [OAuth with an X.509 certificate](../authentication/x509-certificate.md), when the private key must be non-exportable or held in hardware
+* [OAuth with a private JWK](../authentication/oauth-with-a-private-jwk.md), when a key file on the MIM server is acceptable
+* [OAuth with an X.509 certificate](../authentication/oauth-with-an-x509-certificate.md), when the private key must be non-exportable or held in hardware
 
-[Choosing an authentication method](authentication.md) compares them in more detail.
+[Choosing an authentication method](../authentication/choosing-an-authentication-method.md) compares them in more detail.
 
 ## Step 3: Prepare Okta
 
@@ -28,15 +28,15 @@ Follow the guide for the method you chose. This part of the setup is performed b
 
 ## Step 4: Install the management agent
 
-Check the [system requirements](system-requirements.md), then run the installer. See [Install or upgrade](install-and-upgrade.md).
+Check the [system requirements](system-requirements.md), then run the installer. See [Installing and upgrading](installing-and-upgrading.md).
 
-If the MIM server needs a proxy to reach Okta, follow [Configure an HTTP proxy](proxy.md) now.
+If the MIM server needs a proxy to reach Okta, work through [Configuring an HTTP proxy](configuring-an-http-proxy.md) now.
 
 ## Step 5: Create the management agent in MIM
 
-Follow [Create the management agent](create-the-management-agent.md). This covers connectivity, global settings, object types, attributes, joins, flows, and deprovisioning.
+Work through [Creating the management agent](../configuration/creating-the-management-agent.md). This covers connectivity, global settings, object types, attributes, joins, flows, and deprovisioning.
 
-The object-specific detail is in [Set up user management](../operations/users.md), [Set up groups and membership](../operations/groups.md), and [Set up password management](../operations/passwords.md).
+The object-specific detail is in [Setting up user management](../operations/setting-up-user-management.md), [Setting up groups and membership](../operations/setting-up-groups-and-membership.md), and [Setting up password management](../operations/setting-up-password-management.md).
 
 ## Step 6: Create the run profiles
 

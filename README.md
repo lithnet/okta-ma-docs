@@ -16,7 +16,7 @@ There are three ways to authenticate to Okta:
 * OAuth 2.0 with a private JWK held in a file
 * OAuth 2.0 with an X.509 certificate, which allows the private key to be non-exportable or held in a TPM or HSM
 
-See [Choosing an authentication method](installation/authentication.md) for a comparison of the three.
+See [Choosing an authentication method](authentication/choosing-an-authentication-method.md) for a comparison of the three.
 
 ## Project resources
 

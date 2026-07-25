@@ -4,7 +4,7 @@ description: Compare the three ways the management agent can authenticate to Okt
 
 # Choosing an authentication method
 
-| | [API token](../authentication/api-token.md) | [OAuth, private JWK](../authentication/private-jwk.md) | [OAuth, X.509 certificate](../authentication/x509-certificate.md) |
+| | [API token](api-token.md) | [OAuth, private JWK](oauth-with-a-private-jwk.md) | [OAuth, X.509 certificate](oauth-with-an-x509-certificate.md) |
 | --- | --- | --- | --- |
 | Okta object needed | An API token | An API Services app | An API Services app |
 | Where the credential lives | Encrypted in the MIM configuration | A JSON file on the MIM server | A Windows certificate store, TPM, or HSM |
@@ -46,4 +46,4 @@ Both OAuth methods use an Okta API Services app. Setting one up involves:
 3. Assigning an admin role, and a resource set if you want to narrow it further
 4. Entering the client ID and the key reference in MIM
 
-The scopes determine what MIM presents in its schema, while the admin role determines what Okta actually permits at run time. These are separate controls, and both need to be configured correctly. See [Create the OAuth service app](../authentication/oauth-service-app.md).
+The scopes determine what MIM presents in its schema, while the admin role determines what Okta actually permits at run time. These are separate controls, and both need to be configured correctly. See [Creating the OAuth service app](creating-the-oauth-service-app.md).

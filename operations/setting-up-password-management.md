@@ -2,7 +2,7 @@
 description: Configure the management agent to set and change Okta user passwords.
 ---
 
-# Set up password management
+# Setting up password management
 
 The management agent supports both MIM password operations:
 
@@ -19,7 +19,7 @@ Confirm the source and Okta connectors are joined through the intended metaverse
 
 ## Step 2: Configure Okta access
 
-With OAuth, grant `okta.users.manage` to the service app, and assign an admin role that includes the credential permissions listed in [Create the OAuth service app](../authentication/oauth-service-app.md#step-5-assign-an-admin-role). Make sure the target users fall inside the app's resource set.
+With OAuth, grant `okta.users.manage` to the service app, and assign an admin role that includes the credential permissions listed in [Creating the OAuth service app](../authentication/creating-the-oauth-service-app.md#step-5-assign-an-admin-role). Make sure the target users fall inside the app's resource set.
 
 With an API token, the account that created it needs the same access.
 

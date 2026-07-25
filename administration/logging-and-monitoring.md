@@ -49,17 +49,3 @@ Lithnet Okta MA
 * API token validity, or changes to the OAuth app
 * Certificate expiry, if you use X.509 authentication
 * That the scheduled full import is actually completing
-
-## Raising a support request
-
-When you raise a support request, include the following:
-
-* The product and MIM versions
-* The management agent and run profile names
-* The run start time, and the server's time zone
-* The MIM run history detail
-* The matching management agent log entries
-* Any `Lithnet Okta MA` events from the Application log
-* The authentication method, and for X.509, the certificate provider and store location
-
-Remove API tokens, OAuth access tokens, private keys, passwords, and unrelated user data from anything you send.

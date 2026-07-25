@@ -2,7 +2,7 @@
 description: Point the management agent at an HTTP proxy when the MIM server cannot reach Okta directly.
 ---
 
-# Configure an HTTP proxy
+# Configuring an HTTP proxy
 
 Skip this page if the MIM server can reach your Okta org directly.
 

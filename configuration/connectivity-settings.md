@@ -43,4 +43,4 @@ Saving the page checks that the fields required by the selected method are fille
 
 Everything else is checked when the connector first connects, which is when you retrieve the schema: the client ID, the signing key or certificate, whether the service account can use the private key, and which scopes Okta granted. Retrieve the schema before you build joins or attribute flows, so MIM is showing you the object types and attribute directions you'll actually have.
 
-An OAuth service app needs `okta.schemas.read` plus at least one user or group scope before the schema can be retrieved at all. See [Create the OAuth service app](../authentication/oauth-service-app.md).
+An OAuth service app needs `okta.schemas.read` plus at least one user or group scope before the schema can be retrieved at all. See [Creating the OAuth service app](../authentication/creating-the-oauth-service-app.md).

@@ -2,9 +2,9 @@
 description: Create the Okta management agent in MIM and work through its configuration pages.
 ---
 
-# Create the management agent
+# Creating the management agent
 
-Complete the guide for your [authentication method](authentication.md) first. Before you start, you should have your Okta org URL, and either an API token or a client ID and the key details.
+Complete the guide for your [authentication method](../authentication/choosing-an-authentication-method.md) first. Before you start, you should have your Okta org URL, and either an API token or a client ID and the key details.
 
 ## Step 1: Create the management agent
 
@@ -22,12 +22,12 @@ If the management agent type is not listed, close and reopen Synchronization Ser
 The fields you need depend on the authentication method:
 
 * [API token](../authentication/api-token.md#step-3-configure-mim)
-* [Private JWK](../authentication/private-jwk.md#step-3-configure-mim)
-* [X.509 certificate](../authentication/x509-certificate.md#step-5-configure-mim)
+* [Private JWK](../authentication/oauth-with-a-private-jwk.md#step-3-configure-mim)
+* [X.509 certificate](../authentication/oauth-with-an-x509-certificate.md#step-5-configure-mim)
 
 There are two common mistakes on this page. The **Tenant URL** is the Okta org URL, such as `https://example.okta.com`, not the `-admin` hostname or an authorization server path. The log file path must also point somewhere the MIM Synchronization Service account can write to.
 
-See [Connectivity settings](../configuration/connectivity.md) for the full field reference.
+See [Connectivity settings](../configuration/connectivity-settings.md) for the full field reference.
 
 ## Step 3: Configure global parameters
 
@@ -55,7 +55,7 @@ With OAuth, only the object types allowed by your granted scopes are shown. If o
 
 Attribute directions come from the mutability set on the Okta profile and, with OAuth, from whether the app holds the read or manage scope.
 
-`availableFactors`, `enrolledFactors`, and group `member` each cost an extra API call per object during import. Select them only if you need them. See [Schema and attributes](../configuration/schema.md) for the details.
+`availableFactors`, `enrolledFactors`, and group `member` each cost an extra API call per object during import. Select them only if you need them. See [Schema and attributes](../configuration/schema-and-attributes.md) for the details.
 
 ![Selecting user profile and factor attributes.](../images/v3/mim-select-user-attributes.png)
 
@@ -74,9 +74,9 @@ Build the connector filters, joins, projections, and attribute flows your soluti
 
 The object-specific guides cover the rest:
 
-* [Users](../operations/users.md)
-* [Groups and membership](../operations/groups.md)
-* [Password management](../operations/passwords.md)
+* [Users](../operations/setting-up-user-management.md)
+* [Groups and membership](../operations/setting-up-groups-and-membership.md)
+* [Password management](../operations/setting-up-password-management.md)
 
 ## Step 8: Configure deprovisioning
 
@@ -88,4 +88,4 @@ For users, the **User deprovisioning action** global setting decides whether tha
 
 Finish the wizard and create the run profiles.
 
-Then return to [Getting started](getting-started.md#step-7-import-review-then-export) for the first controlled import and synchronization. Make sure your ongoing schedule includes a periodic Full Import: Okta can't return an object it no longer holds, so a delta import will never detect a deletion.
+Then return to [Getting started](../installation/getting-started.md#step-7-import-review-then-export) for the first controlled import and synchronization. Make sure your ongoing schedule includes a periodic Full Import: Okta can't return an object it no longer holds, so a delta import will never detect a deletion.

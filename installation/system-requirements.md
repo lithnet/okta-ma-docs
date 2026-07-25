@@ -20,4 +20,4 @@ The MIM Synchronization Service account needs:
 * Read access to the private JWK file, if you use private JWK authentication
 * Use of the certificate private key, if you use X.509 certificate authentication
 
-If the server reaches the internet through a proxy, set that up before you retrieve the schema. See [Configure an HTTP proxy](proxy.md).
+If the server reaches the internet through a proxy, set that up before you retrieve the schema. See [Configuring an HTTP proxy](configuring-an-http-proxy.md).

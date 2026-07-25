@@ -2,7 +2,7 @@
 description: Create an Okta API token and configure it in MIM.
 ---
 
-# API token authentication
+# API token
 
 ## Step 1: Choose the Okta account
 
@@ -40,7 +40,7 @@ The Connectivity page shows the fields for all three authentication methods at o
 MIM stores the token as an encrypted parameter and clears it whenever anything else on the Connectivity page changes. Keep the token somewhere you can retrieve it, as you'll be asked for it again every time you edit and save this page.
 {% endhint %}
 
-See [Connectivity settings](../configuration/connectivity.md) for the full field reference.
+See [Connectivity settings](../configuration/connectivity-settings.md) for the full field reference.
 
 ## Step 4: Retrieve the schema
 
@@ -48,7 +48,7 @@ Retrieve the management agent schema. It will show the full `user` and `group` s
 
 If schema retrieval fails, see [API token troubleshooting](../administration/troubleshooting.md#api-token).
 
-Then continue with [Create the management agent](../installation/create-the-management-agent.md).
+Then continue with [Creating the management agent](../configuration/creating-the-management-agent.md).
 
 ## Replacing the token
 

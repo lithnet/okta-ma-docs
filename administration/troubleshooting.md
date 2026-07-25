@@ -56,7 +56,7 @@ Keep two things in mind when troubleshooting. The connector does its real valida
 | The private key cannot be used | Grant the MIM Synchronization Service account read access to the private key (`certlm.msc` > **All Tasks** > **Manage Private Keys**). For a TPM or HSM, check the provider's own access rules, and that using the key needs no interactive step. |
 | The certificate is not valid | Check `NotBefore`, `NotAfter`, and the MIM server's clock. |
 | The key type is not supported | RSA of at least 2048 bits, or EC on P-256, P-384, or P-521. |
-| Okta rejects the assertion after a certificate change | A new certificate means a new thumbprint, and therefore a new `kid`. Register the new public JWK in Okta. See [key rotation](../authentication/dpop-and-key-rotation.md). |
+| Okta rejects the assertion after a certificate change | A new certificate means a new thumbprint, and therefore a new `kid`. Register the new public JWK in Okta. See [key rotation](../authentication/key-and-certificate-rotation.md). |
 
 ## Schema and imports
 

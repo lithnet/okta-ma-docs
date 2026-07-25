@@ -2,7 +2,7 @@
 description: Configure the management agent to import and manage Okta groups and their membership.
 ---
 
-# Set up groups and membership
+# Setting up groups and membership
 
 Only `OKTA_GROUP` groups can be written to. `BUILT_IN` and `APP_GROUP` groups belong to Okta or to another application, and the management agent will only ever read them.
 
@@ -13,7 +13,7 @@ With OAuth, grant the service app one of:
 * `okta.groups.read` to import groups and membership without exporting anything
 * `okta.groups.manage` to import, create, update, and delete groups and manage their membership
 
-Membership exports touch both objects, so the admin role needs the group membership permission and the user group-membership permission. [Create the OAuth service app](../authentication/oauth-service-app.md#step-5-assign-an-admin-role) lists them.
+Membership exports touch both objects, so the admin role needs the group membership permission and the user group-membership permission. [Creating the OAuth service app](../authentication/creating-the-oauth-service-app.md#step-5-assign-an-admin-role) lists them.
 
 Retrieve the MIM schema again after any scope change.
 
