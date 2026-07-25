@@ -67,8 +67,6 @@ A permanently deleted user is confirmed by a Full Import.
 
 If MIM will set or synchronize passwords, follow [Set up password management](passwords.md).
 
-MIM can also provide the encrypted `export_password` attribute when creating a user.
-
 ## Step 8: Test user management
 
 1. Run Full Import and Full Synchronization.

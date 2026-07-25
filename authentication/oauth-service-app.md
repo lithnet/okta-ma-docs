@@ -110,11 +110,11 @@ See Okta's [permissions](https://developer.okta.com/docs/api/openapi/okta-manage
 
 ## Step 5: Choose whether Okta should require DPoP
 
-The management agent sends DPoP proofs automatically and has no DPoP setting in MIM.
-
-To require every client of this app to use DPoP, open **General Settings**, edit **Proof of possession**, enable **Require Demonstrating Proof of Possession (DPoP) header in token requests**, and save the app. If the checkbox remains disabled, this management agent still uses DPoP, but Okta does not enforce DPoP for other clients of the app.
+The management agent supports DPoP. To require DPoP for this service app, open **General Settings**, edit **Proof of possession**, enable **Require Demonstrating Proof of Possession (DPoP) header in token requests**, and save the app.
 
 ![Requiring DPoP proofs for the service app.](../images/v3/okta-dpop-setting.png)
+
+No additional DPoP configuration is required in MIM.
 
 ## Step 6: Continue with MIM configuration
 

@@ -1,6 +1,6 @@
 # Set up password management
 
-The management agent can set a user's password, change a password when the current password is supplied, and provide a password during user creation.
+The management agent can set a user's password or change a password when the current password is supplied.
 
 ## Step 1: Complete normal user synchronization
 
@@ -39,12 +39,6 @@ MIM supplies a new password without the current password. Use this for password 
 ### Change password
 
 MIM supplies the current and new passwords. Okta validates the current password and applies the user's password policy.
-
-### Password during user creation
-
-Select and flow the encrypted export-only `export_password` attribute if MIM will provide the initial password when creating a user.
-
-If no password is supplied, the user is created using the configured Okta authentication provider.
 
 ## Step 5: Test password management
 

@@ -1,12 +1,8 @@
 # DPoP and key rotation
 
-## Decide whether Okta should require DPoP
+## Enable DPoP in Okta
 
-The management agent uses DPoP automatically for OAuth authentication. There is no DPoP setting in MIM and no DPoP key to register in Okta.
-
-The DPoP proof key is separate from the private JWK or X.509 key used to authenticate the service app. The management agent creates and manages the proof key automatically. Continue to rotate the registered service-app signing key using the process below.
-
-If Okta should reject token requests that do not contain a DPoP proof:
+The management agent supports DPoP for OAuth authentication. To require DPoP for the service app:
 
 1. Open the service app in the Okta Admin Console.
 2. Open the **General** tab.
@@ -16,7 +12,7 @@ If Okta should reject token requests that do not contain a DPoP proof:
 
 ![Requiring DPoP proofs for the service app.](../images/v3/okta-dpop-setting.png)
 
-If the Okta setting is disabled, the management agent continues to use DPoP, but Okta does not require every client of the app to use it.
+No additional DPoP configuration is required in MIM.
 
 See Okta's [DPoP documentation](https://developer.okta.com/docs/guides/dpop/) for information about the Okta setting.
 
