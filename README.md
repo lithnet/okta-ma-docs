@@ -6,7 +6,7 @@ description: A management agent that connects the MIM Synchronization Service to
 
 The Lithnet Okta Management Agent connects the MIM Synchronization Service to Okta. It imports and manages Okta users and groups, group membership, user lifecycle state, and passwords.
 
-[Getting started](installation/getting-started.md) sets out the order of work. If you already know what you are after, go straight to the page you need.
+The [getting started](installation/getting-started.md) guide walks you through the setup from start to finish. If you already know what you're after, go straight to the page you need.
 
 ## Authentication
 
@@ -16,7 +16,7 @@ There are three ways to authenticate to Okta:
 * OAuth 2.0 with a private JWK held in a file
 * OAuth 2.0 with an X.509 certificate, which allows the private key to be non-exportable or held in a TPM or HSM
 
-[Choosing an authentication method](installation/authentication.md) compares them.
+See [Choosing an authentication method](installation/authentication.md) for a comparison of the three.
 
 ## Project resources
 

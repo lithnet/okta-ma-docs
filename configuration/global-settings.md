@@ -12,7 +12,7 @@ Imports groups of the Okta type `BUILT_IN`. They are read-only.
 
 ## Include app groups
 
-Imports groups of the Okta type `APP_GROUP`, the ones created and owned by application and directory integrations. They are read-only.
+Imports groups of the Okta type `APP_GROUP`, which are created and owned by application and directory integrations. They are read-only.
 
 `OKTA_GROUP` groups are always imported when the `group` object type is selected, and they are the only groups the management agent can create, update, delete, or change the membership of.
 
@@ -20,17 +20,17 @@ Run a Full Import and Full Synchronization after changing either setting, becaus
 
 ## User deprovisioning action
 
-This applies when MIM exports a delete for a user. It changes what an import returns as well, so it is worth settling before you design deprovisioning rules.
+This setting applies when MIM exports a delete for a user. It changes what an import returns as well, so decide on it before you design your deprovisioning rules.
 
 ### Deactivate
 
-The default. The staged delete deactivates the user in Okta but leaves it there, to be reactivated or removed by hand later.
+This is the default. A staged delete deactivates the user in Okta but leaves it in place, where it can be reactivated or removed manually later.
 
 Deactivated users are not presented to MIM at all, so a delta import confirms the delete.
 
 ### Delete
 
-The staged delete deactivates the user and then permanently deletes it. There is no undo.
+A staged delete deactivates the user and then permanently deletes it. A deleted user cannot be recovered.
 
 Because deactivated users can be a normal, permanent state under this setting, they are imported like any other user. Only a full import can confirm the permanent delete, since Okta cannot return an object that no longer exists.
 
@@ -40,8 +40,8 @@ The management agent cannot reactivate a deactivated user. Under **Deactivate**,
 
 ## Activate new users
 
-Activates a user immediately after the export creates it. Leave it off and new users stay in the `STAGED` state.
+Activates a user immediately after the export creates it. If you leave this off, new users stay in the `STAGED` state.
 
 ## Send activation email to new users
 
-Has Okta send its activation email to the new user. It only applies when **Activate new users** is selected.
+Instructs Okta to send its activation email to the new user. This only applies when **Activate new users** is selected.

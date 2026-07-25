@@ -6,16 +6,16 @@ description: Common failures, and the first things to check for each.
 
 Start with the error in the MIM run history, then match its time against the management agent log and the Windows Application log source `Lithnet Okta MA`.
 
-Two things explain most of what looks confusing here. The connector does its real validation when it first connects, so problems with keys, certificates, and scopes surface when you retrieve the schema rather than when you save the page. And a scope is not a permission: the schema can retrieve perfectly and an import or export can still be refused by Okta.
+Keep two things in mind when troubleshooting. The connector does its real validation when it first connects, so problems with keys, certificates, and scopes surface when you retrieve the schema rather than when you save the page. And a scope is not a permission: the schema can retrieve cleanly, and an import or export can still be refused by Okta.
 
 ## Installation and configuration
 
 | Problem | Check |
 | --- | --- |
-| **Okta (Lithnet)** is not in the management agent list | Close and reopen Synchronization Service Manager. If it is still missing, restart the MIM Synchronization Service. This is usual after installing or upgrading while the service was running. |
+| **Okta (Lithnet)** is not in the management agent list | Close and reopen Synchronization Service Manager. If it is still missing, restart the MIM Synchronization Service. This usually happens when the product was installed or upgraded while the service was running. |
 | The Connectivity page will not save | Fill in every field the selected authentication method requires. Check the tenant URL, the timeout, and the log path. |
 | It works from your workstation but fails in MIM | The service runs as a different account. Check `HTTPS_PROXY` and `NO_PROXY` in the machine environment, and restart the service after changing them. |
-| MIM asks for the API token again | Enter it. MIM clears encrypted parameters whenever the page is saved. |
+| MIM asks for the API token again | This is normal. MIM clears encrypted parameters whenever the page is saved, so enter the token again. |
 | No log file is created | Check the path, and grant the MIM Synchronization Service account write access to the directory. |
 | Tenant URL is rejected | It must be the org root over HTTPS, with no path, query string, or fragment. Not the `-admin` hostname, an authorization server path, or the token endpoint. |
 
@@ -32,10 +32,10 @@ Two things explain most of what looks confusing here. The connector does its rea
 | --- | --- |
 | `invalid_client` | Client ID, tenant URL, whether the public key is actually registered on the app, that the `kid` matches, the signing algorithm, and certificate validity. |
 | `invalid_scope` or `consent_required` | Grant `okta.schemas.read` and at least one user or group scope to the service app. |
-| The token is issued but an API call returns `403` | The scope got you the token; the admin role and resource set decide the rest. Check both. |
+| The token is issued but an API call returns `403` | Scopes only control what appears in the token. Check the app's admin role and resource set, which control what Okta permits. |
 | Schema retrieves but an export fails | Test the role permission for that specific operation: user, lifecycle, password, group, membership, or delete. |
 | The schema still shows the old access after a scope change | Retrieve the schema again. MIM never refreshes it by itself. |
-| Schema retrieval fails under a custom admin role | Okta publishes no permission covering the user profile schema, which the connector must read. Standard roles include it; a custom role may not. |
+| Schema retrieval fails under a custom admin role | Okta doesn't publish a role permission that covers the user profile schema, which the connector needs to read. Standard roles include this access, but a custom role may not. |
 
 ## Private JWK
 
@@ -44,7 +44,7 @@ Two things explain most of what looks confusing here. The connector does its rea
 | The path must be fully qualified | Enter a drive-qualified or UNC path. The field takes a path, not the JWK itself. |
 | File not found, or access denied | Check the path, and grant the MIM Synchronization Service account read access to the file. |
 | The JWK is not valid | One private JWK object, not a JWKS with a `keys` array. Check `kid`, `alg`, key type, the private values, UTF-8 encoding, and the 65,536-byte limit. |
-| The key has no private values | You have the public JWK. Use the private half, the one you saved when the key pair was created. |
+| The key has no private values | The file contains the public JWK. Use the private key instead, which you saved when the key pair was created. |
 
 ## X.509 certificate
 
@@ -56,7 +56,7 @@ Two things explain most of what looks confusing here. The connector does its rea
 | The private key cannot be used | Grant the MIM Synchronization Service account read access to the private key (`certlm.msc` > **All Tasks** > **Manage Private Keys**). For a TPM or HSM, check the provider's own access rules, and that using the key needs no interactive step. |
 | The certificate is not valid | Check `NotBefore`, `NotAfter`, and the MIM server's clock. |
 | The key type is not supported | RSA of at least 2048 bits, or EC on P-256, P-384, or P-521. |
-| Okta rejects the assertion after a certificate change | A new certificate means a new thumbprint, so a new `kid`. Register the new public JWK in Okta. See [key rotation](../authentication/dpop-and-key-rotation.md). |
+| Okta rejects the assertion after a certificate change | A new certificate means a new thumbprint, and therefore a new `kid`. Register the new public JWK in Okta. See [key rotation](../authentication/dpop-and-key-rotation.md). |
 
 ## Schema and imports
 

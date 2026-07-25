@@ -8,7 +8,7 @@ When MIM retrieves the schema, the management agent reads the default Okta user 
 
 ## OAuth scopes
 
-With OAuth, the scopes Okta actually granted decide what MIM is shown. The connector reads them from the access token, so the schema reflects the real grant rather than anything typed into the MIM configuration. If the schema is not what you expected, the grant in Okta is what needs changing.
+With OAuth, the scopes Okta granted determine what MIM is shown. The connector reads them from the access token, so the schema reflects the real grant rather than anything typed into the MIM configuration. If the schema isn't what you expected, it's the grant in Okta that needs changing.
 
 ![The user and group object types available after schema retrieval.](../images/v3/mim-select-object-types.png)
 
@@ -26,7 +26,7 @@ With OAuth, the scopes Okta actually granted decide what MIM is shown. The conne
 An API token shows the full `user` and `group` schema, with everything the connector supports, regardless of what the token's account can do.
 
 {% hint style="info" %}
-Scopes and admin roles control different things. Scopes decide what the connector presents to MIM. The app's admin role and resource set decide what Okta permits at run time, and Okta does not reveal those boundaries during schema retrieval. A schema can retrieve perfectly and an import or export can still return `403 Forbidden`.
+Scopes and admin roles control different things. Scopes determine what the connector presents to MIM, while the app's admin role and resource set determine what Okta permits at run time. Okta doesn't reveal the role's boundaries during schema retrieval, so a schema can retrieve cleanly and an import or export can still return `403 Forbidden`.
 {% endhint %}
 
 ## User attributes
@@ -63,7 +63,7 @@ Add custom attributes to the default Okta user profile before retrieving the MIM
 | `WRITE_ONLY` | Export only, and only with user management access |
 | `READ_ONLY` or `IMMUTABLE` | Import only |
 
-Okta data types map like this:
+Okta data types map to MIM types as follows:
 
 | Okta type | MIM type |
 | --- | --- |
@@ -90,7 +90,7 @@ Okta data types map like this:
 | `description` | String | Import and export with group management access, otherwise import only |
 | `member` | Multivalued reference | Import and export with group management access, otherwise import only |
 
-Only `OKTA_GROUP` groups are writable, whatever the schema says. Scope your outbound flows so `BUILT_IN` and `APP_GROUP` groups never receive one.
+Only `OKTA_GROUP` groups are writable, regardless of what the schema shows. Scope your outbound flows so that `BUILT_IN` and `APP_GROUP` groups never receive one.
 
 MIM lists the attributes of every selected object type together on one page, so the group `member` attribute appears in the same list as the user attributes.
 
@@ -98,17 +98,17 @@ MIM lists the attributes of every selected object type together on one page, so 
 
 ## Import cost of factor and membership attributes
 
-Three attributes are more expensive than the rest, because each one is a separate API call:
+Three attributes are more expensive to import than the rest, because each one requires a separate API call:
 
 * `enrolledFactors` costs one call per imported user
 * `availableFactors` costs one call per imported user
 * group `member` costs one call per imported group
 
-Selecting all three on a large tenant will dominate the import time. Select them only if the solution reads them.
+Selecting all three on a large tenant will dominate the import time, so select them only if your solution uses them.
 
 ## When to retrieve the schema again
 
-MIM schemas do not refresh by themselves. Retrieve the schema again after:
+MIM schemas don't refresh by themselves. Retrieve the schema again after:
 
 * Adding, removing, or changing a custom Okta user attribute
 * Changing the OAuth scope grants

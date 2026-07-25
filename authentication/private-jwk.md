@@ -10,11 +10,11 @@ If you need the private key to be non-exportable or held in hardware, use [an X.
 
 ## Step 1: Get a key pair
 
-The simplest route is to let Okta generate one. Go to [Create the OAuth service app](oauth-service-app.md), choose **Generate new key** at the key step, and save the private JWK when Okta shows it. Okta generates a 2048-bit RSA pair and displays the private key exactly once.
+The easiest option is to let Okta generate one for you. Go to [Create the OAuth service app](oauth-service-app.md), choose **Generate new key** at the key step, and save the private JWK when Okta shows it. Okta generates a 2048-bit RSA pair and displays the private key exactly once.
 
 Bring your own key pair instead if you need an EC key, a larger RSA key, or you have an existing key-generation process. Register only the public JWK in Okta.
 
-Either way, the private JWK has to meet these requirements:
+Either way, the private JWK must meet the following requirements:
 
 | Key type | Algorithm |
 | --- | --- |
@@ -39,9 +39,9 @@ Save the private JWK as UTF-8 JSON at a stable, fully qualified path. For exampl
 C:\ProgramData\Lithnet\Okta Management Agent\oauth-private.jwk.json
 ```
 
-Grant the MIM Synchronization Service account read access to the file, and no more than that. The file has to be under 65,536 bytes, which a single JWK always is.
+Grant the MIM Synchronization Service account read access to the file, and nothing more. The file must be under 65,536 bytes, although a single JWK won't come anywhere near that limit.
 
-If you have not created the Okta app yet, do that now: [Create the OAuth service app](oauth-service-app.md). Come back here once the app has its public key, scopes, and admin role.
+If you haven't created the Okta app yet, follow [Create the OAuth service app](oauth-service-app.md) now, and come back here once the app has its public key, scopes, and admin role.
 
 ## Step 3: Configure MIM
 
@@ -50,7 +50,7 @@ On the management agent Connectivity page:
 1. Set **Authentication method** to **OAuth 2.0 (private JWK)**.
 2. Enter the app's client ID in **OAuth client ID**.
 3. Enter the full path to the private JWK in **Private JWK file path**.
-4. Enter your Okta org URL in **Tenant URL**, for example `https://example.okta.com`. Not the `-admin` hostname.
+4. Enter your Okta org URL in **Tenant URL**, for example `https://example.okta.com`. Don't use the `-admin` hostname.
 5. Set the log file path and log level.
 6. Save the page.
 

@@ -21,26 +21,26 @@ The Connectivity page shows the fields for all three authentication methods at o
 
 ## Tenant URL
 
-This is the Okta org root URL and nothing else:
+This is the root URL of your Okta org:
 
 ```text
 https://example.okta.com
 ```
 
-Use HTTPS, and nothing after the hostname. The `-admin` hostname is rejected outright, and with either OAuth method a path, query string, or fragment is rejected as well.
+Use HTTPS, with nothing after the hostname. The `-admin` hostname is rejected, and with either OAuth method, a path, query string, or fragment is rejected as well.
 
 ## Log file
 
-Use a stable local path and grant the MIM Synchronization Service account write access to the directory. `Info` is the level to run at. Drop to `Debug` or `Trace` only while reproducing a problem, then put it back.
+Use a stable local path and grant the MIM Synchronization Service account write access to the directory. Run at the `Info` level for day-to-day use, and drop to `Debug` or `Trace` only while reproducing a problem.
 
-## The API token has to be re-entered
+## Re-entering the API token
 
-MIM clears encrypted parameters whenever the page they live on is saved. Every time you edit and save the Connectivity page, you will be asked for the API token again, so keep it where you can get at it.
+MIM clears encrypted parameters whenever the page they appear on is saved. Every time you edit and save the Connectivity page, you'll be asked for the API token again, so keep it somewhere you can retrieve it.
 
-## What is validated, and when
+## Validation
 
 Saving the page checks that the fields required by the selected method are filled in, and that the tenant URL is a URL.
 
-Everything else is checked when the connector first connects, which is when you retrieve the schema: the client ID, the signing key or certificate, whether the service account can use the private key, and which scopes Okta granted. Retrieve the schema before you build joins or attribute flows, so MIM is showing you the object types and attribute directions you will actually have.
+Everything else is checked when the connector first connects, which is when you retrieve the schema: the client ID, the signing key or certificate, whether the service account can use the private key, and which scopes Okta granted. Retrieve the schema before you build joins or attribute flows, so MIM is showing you the object types and attribute directions you'll actually have.
 
 An OAuth service app needs `okta.schemas.read` plus at least one user or group scope before the schema can be retrieved at all. See [Create the OAuth service app](../authentication/oauth-service-app.md).

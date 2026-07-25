@@ -6,7 +6,7 @@ description: Require DPoP for the service app, and replace an OAuth signing key 
 
 ## Requiring DPoP
 
-The management agent supports DPoP, and needs nothing configured in MIM for it. If you want to require it:
+The management agent supports DPoP, and no configuration is needed in MIM to use it. To require it for the service app:
 
 1. Open the service app in the Okta Admin Console.
 2. On the **General** tab, under **General Settings**, edit **Proof of possession**.
@@ -19,11 +19,11 @@ Okta's [DPoP documentation](https://developer.okta.com/docs/guides/dpop/) descri
 
 ## Replacing a signing key
 
-An Okta service app can hold several public keys at once, and each client assertion names the key that signed it through its `kid`. That is what makes a clean changeover possible: register the new key alongside the old one, switch MIM over, confirm it works, and only then remove the old key.
+An Okta service app can hold several public keys at once, and each client assertion names the key that signed it through its `kid`. This is what makes a clean changeover possible: register the new key alongside the old one, switch MIM over, confirm it works, and only then remove the old key.
 
-This applies equally to a private JWK and to an X.509 certificate. A renewed certificate normally has a new key pair, so a new thumbprint, so a new `kid`, which makes renewal the same job as replacement.
+This applies equally to a private JWK and to an X.509 certificate. A renewed certificate normally has a new key pair, which means a new thumbprint and a new `kid`, so renewing a certificate is the same process as replacing one.
 
-You will need a Super Administrator to edit the app's keys, the same as when the OAuth scopes were granted.
+You'll need a Super Administrator account to edit the app's keys, the same as when the OAuth scopes were granted.
 
 ### Step 1: Create the replacement key
 

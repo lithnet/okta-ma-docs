@@ -4,9 +4,9 @@ description: Create the Okta API Services app used by both OAuth authentication 
 
 # Create the OAuth service app
 
-Both OAuth methods use the same Okta object: an API Services app authenticating with `private_key_jwt`. This page covers creating it. The method-specific pages cover the key itself.
+Both OAuth methods use the same Okta object: an API Services app authenticating with `private_key_jwt`. This page covers creating the app, and the method-specific pages cover the key itself.
 
-You will need a Super Administrator to grant the OAuth scopes. Okta permits no lesser role to do it.
+You'll need a Super Administrator account to grant the OAuth scopes, as Okta doesn't allow any other role to perform this step.
 
 ## Before you begin
 
@@ -38,7 +38,7 @@ On the app's **General** tab:
 
 ## Step 3: Add the public key
 
-Select **Add** to open **Add a public key**, then follow whichever applies.
+Select **Add** to open **Add a public key**, then follow the section below that matches your situation.
 
 ### Paste your own public key
 
@@ -61,10 +61,10 @@ For private JWK authentication, check that what you paste is the public half onl
 Only for private JWK authentication.
 
 1. Select **Generate new key**.
-2. Copy the private JWK as soon as Okta displays it. This is the only time you can.
+2. Copy the private JWK as soon as Okta displays it. Okta will not show it again.
 3. Complete the dialog and save the **Public keys** section.
 
-Okta generates a 2048-bit RSA pair. Keep the private JWK as a single JWK object, not wrapped in a `keys` array. You will place it on the MIM server later.
+Okta generates a 2048-bit RSA pair. Keep the private JWK as a single JWK object, not wrapped in a `keys` array. You'll place it on the MIM server later.
 
 ## Step 4: Grant the OAuth scopes
 
@@ -78,13 +78,13 @@ Open the **Okta API Scopes** tab. Always grant `okta.schemas.read`, then grant t
 | Import groups and membership only | `okta.groups.read` |
 | Import and manage groups and membership | `okta.groups.manage` |
 
-Grant at least one user or group scope. A manage scope also covers importing, so it does not need the matching read scope.
+Grant at least one user or group scope. A manage scope also covers importing, so you don't need to grant the matching read scope as well.
 
 ![The OAuth scopes required for user and group management.](../images/v3/okta-api-scopes.png)
 
-These grants shape the MIM schema. No user scope means no `user` object type at all. A read scope gives import-only attributes. A manage scope adds the exportable ones. The same applies to groups.
+These grants determine what MIM sees in the schema. If no user scope is granted, the `user` object type isn't presented at all. A read scope presents import-only attributes, and a manage scope adds the exportable ones. The same applies to groups.
 
-MIM schemas do not refresh by themselves, so retrieve the schema again in MIM after any scope change.
+MIM schemas don't refresh by themselves, so retrieve the schema again in MIM after any scope change.
 
 ## Step 5: Assign an admin role
 
@@ -110,19 +110,19 @@ For a custom role, these are the Okta permissions matching each connector operat
 | Create, update, or delete groups | `okta.groups.manage` |
 | Change group membership | `okta.groups.members.manage` and `okta.users.groupMembership.manage` |
 
-`okta.users.manage` covers the user create and profile permissions, and `okta.users.lifecycle.manage` covers all the lifecycle ones, if you would rather grant broadly.
+`okta.users.manage` covers the user create and profile permissions, and `okta.users.lifecycle.manage` covers all the lifecycle ones, if you'd rather grant access more broadly.
 
 {% hint style="info" %}
-Okta publishes no role permission covering the user profile schema, which the connector reads to build the MIM schema. Standard roles include it. If schema retrieval fails under a custom role, this is the first thing to test.
+Okta doesn't publish a role permission that covers the user profile schema, which the connector reads to build the MIM schema. Standard roles include this access. If schema retrieval fails under a custom role, this is the first thing to check.
 {% endhint %}
 
 Okta's [permissions](https://developer.okta.com/docs/api/openapi/okta-management/guides/permissions) and [roles](https://developer.okta.com/docs/api/openapi/okta-management/guides/roles) references list everything available.
 
-Scopes and roles are independent. A scope MIM can see does not mean Okta will permit the operation, and Okta does not expose the role's boundaries during schema retrieval. Expect a schema to retrieve cleanly and an import or export to still return `403 Forbidden` if the role or resource set is too narrow.
+Scopes and roles are independent. A scope appearing in the MIM schema doesn't mean Okta will permit the operation, and Okta doesn't expose the role's boundaries during schema retrieval. If the role or resource set is too narrow, the schema will still retrieve cleanly, but an import or export will fail with `403 Forbidden`.
 
 ## Step 6: Require DPoP (optional)
 
-The management agent supports DPoP and needs no configuration in MIM for it. To require it:
+The management agent supports DPoP, and no configuration is needed in MIM to use it. To require it:
 
 1. On the app's **General** tab, edit **Proof of possession** under **General Settings**.
 2. Enable **Require Demonstrating Proof of Possession (DPoP) header in token requests**.
@@ -132,7 +132,7 @@ The management agent supports DPoP and needs no configuration in MIM for it. To 
 
 Okta's [DPoP documentation](https://developer.okta.com/docs/guides/dpop/) describes the setting.
 
-## Step 7: Hand over to MIM
+## Step 7: Continue the setup in MIM
 
 You should now have the client ID, a registered public key, the OAuth scopes, and an admin role. Continue with:
 

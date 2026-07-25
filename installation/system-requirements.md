@@ -4,7 +4,7 @@ description: What the MIM server needs before you install the management agent.
 
 # System requirements
 
-Install the management agent on the server running the MIM Synchronization Service. It needs:
+The management agent is installed on the server that runs the MIM Synchronization Service. You'll need:
 
 * MIM 2016 Synchronization Service, version 4.1.3441 or later
 * 64-bit Windows Server
@@ -12,7 +12,7 @@ Install the management agent on the server running the MIM Synchronization Servi
 * Local administrator rights to install or upgrade
 * Outbound HTTPS to your Okta org
 
-The installer finds the Synchronization Service from the registry, so there is no install path to choose, and it will not run if the service is not there. The .NET runtime the connector itself uses ships inside the MSI, so there is nothing else to install.
+The installer locates the Synchronization Service from the registry, so there's no installation path to choose, and it won't run on a server that doesn't have the service installed. The .NET runtime used by the connector ships inside the MSI, so there's nothing else to install.
 
 The MIM Synchronization Service account needs:
 

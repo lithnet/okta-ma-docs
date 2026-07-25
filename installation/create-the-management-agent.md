@@ -4,7 +4,7 @@ description: Create the Okta management agent in MIM and work through its config
 
 # Create the management agent
 
-Finish the guide for your [authentication method](authentication.md) first. You should have your Okta org URL, and either an API token or a client ID plus the key details, before you start.
+Complete the guide for your [authentication method](authentication.md) first. Before you start, you should have your Okta org URL, and either an API token or a client ID and the key details.
 
 ## Step 1: Create the management agent
 
@@ -25,13 +25,13 @@ The fields you need depend on the authentication method:
 * [Private JWK](../authentication/private-jwk.md#step-3-configure-mim)
 * [X.509 certificate](../authentication/x509-certificate.md#step-5-configure-mim)
 
-Two things catch people out here. **Tenant URL** is the Okta org URL, such as `https://example.okta.com`, not the `-admin` hostname and not an authorization server path. And the log file path has to be somewhere the MIM Synchronization Service account can write.
+There are two common mistakes on this page. The **Tenant URL** is the Okta org URL, such as `https://example.okta.com`, not the `-admin` hostname or an authorization server path. The log file path must also point somewhere the MIM Synchronization Service account can write to.
 
-[Connectivity settings](../configuration/connectivity.md) is the full field reference.
+See [Connectivity settings](../configuration/connectivity.md) for the full field reference.
 
 ## Step 3: Configure global parameters
 
-Three decisions on this page:
+There are three decisions to make on this page:
 
 * Whether to import `BUILT_IN` and `APP_GROUP` groups. Both are read-only.
 * Whether deprovisioning a user deactivates it or permanently deletes it.
@@ -39,29 +39,29 @@ Three decisions on this page:
 
 ![The Global Parameters page.](../images/v3/mim-global-parameters.png)
 
-The deprovisioning choice also changes what a full import returns, so read [Global settings](../configuration/global-settings.md) before you settle it.
+The deprovisioning choice also changes what a full import returns, so read [Global settings](../configuration/global-settings.md) before you decide.
 
 ## Step 4: Select object types
 
 Select `user`, `group`, or both.
 
-With OAuth, only the object types your granted scopes allow are shown at all. If one you expected is missing, grant the matching read or manage scope in Okta and retrieve the schema again.
+With OAuth, only the object types allowed by your granted scopes are shown. If one you expected is missing, grant the matching read or manage scope in Okta and retrieve the schema again.
 
 ![Selecting the user and group object types.](../images/v3/mim-select-object-types.png)
 
 ## Step 5: Select attributes
 
-`id` is mandatory. Beyond that, select what your joins, flows, filters, and reporting actually use.
+`id` is mandatory. Beyond that, select only the attributes that your joins, flows, filters, and reporting actually use.
 
 Attribute directions come from the mutability set on the Okta profile and, with OAuth, from whether the app holds the read or manage scope.
 
-`availableFactors`, `enrolledFactors`, and group `member` each cost an extra API call per object during import. Select them only if you need them. [Schema and attributes](../configuration/schema.md) has the details.
+`availableFactors`, `enrolledFactors`, and group `member` each cost an extra API call per object during import. Select them only if you need them. See [Schema and attributes](../configuration/schema.md) for the details.
 
 ![Selecting user profile and factor attributes.](../images/v3/mim-select-user-attributes.png)
 
 ## Step 6: Configure anchors
 
-`id` is the anchor for both object types. The connector declares it in the schema, so there is nothing to choose.
+`id` is the anchor for both object types. The connector declares it in the schema, so there's nothing to configure here.
 
 The connector also uses the Okta `id` as the distinguished name on import. When MIM provisions a new object it has to supply a DN itself, so use any unique value, such as a GUID. The export returns the Okta `id` as the anchor, and the confirming import replaces the temporary DN with it. Run that confirming import before exporting any further changes to newly provisioned objects.
 
@@ -88,4 +88,4 @@ For users, the **User deprovisioning action** global setting decides whether tha
 
 Finish the wizard and create the run profiles.
 
-Then return to [Getting started](getting-started.md#step-7-import-review-then-export) for the first controlled import and synchronization. Keep a periodic Full Import in whatever schedule you end up with: Okta cannot return an object it no longer holds, so a delta import will never notice a deletion.
+Then return to [Getting started](getting-started.md#step-7-import-review-then-export) for the first controlled import and synchronization. Make sure your ongoing schedule includes a periodic Full Import: Okta can't return an object it no longer holds, so a delta import will never detect a deletion.

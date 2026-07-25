@@ -6,7 +6,7 @@ description: Create an Okta API token and configure it in MIM.
 
 ## Step 1: Choose the Okta account
 
-An API token inherits the Okta permissions of the account that creates it, and stops working if that account is deactivated. Use a dedicated account rather than an administrator's personal account, so the connector's access and the token's lifecycle stay separate from a person.
+An API token inherits the Okta permissions of the account that creates it, and stops working if that account is deactivated. Use a dedicated account rather than an administrator's personal account, so that the connector's access isn't tied to a specific person.
 
 Give the account administrative access covering the users, groups, and operations MIM will manage.
 
@@ -28,7 +28,7 @@ On the management agent Connectivity page:
 
 1. Set **Authentication method** to **API token**.
 2. Paste the token into **API key**.
-3. Enter your Okta org URL in **Tenant URL**, for example `https://example.okta.com`. Not the `-admin` hostname.
+3. Enter your Okta org URL in **Tenant URL**, for example `https://example.okta.com`. Don't use the `-admin` hostname.
 4. Set the log file path and log level.
 5. Save the page.
 
@@ -37,10 +37,10 @@ On the management agent Connectivity page:
 The Connectivity page shows the fields for all three authentication methods at once. With **API token** selected, only **API key** and **Tenant URL** are used. Leave **OAuth client ID**, **Private JWK file path**, and **Certificate thumbprint** empty.
 
 {% hint style="warning" %}
-MIM stores the token as an encrypted parameter and clears it whenever anything else on the Connectivity page changes. Keep the token available: you will be asked for it again every time you edit and save this page.
+MIM stores the token as an encrypted parameter and clears it whenever anything else on the Connectivity page changes. Keep the token somewhere you can retrieve it, as you'll be asked for it again every time you edit and save this page.
 {% endhint %}
 
-[Connectivity settings](../configuration/connectivity.md) has the full field reference.
+See [Connectivity settings](../configuration/connectivity.md) for the full field reference.
 
 ## Step 4: Retrieve the schema
 

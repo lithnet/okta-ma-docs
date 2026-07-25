@@ -31,7 +31,7 @@ Existing management agents upgrade in place, including ones created with version
 Before you start, read the release notes for the target version and note the version you are upgrading from.
 
 {% hint style="warning" %}
-If the management agent uses API-token authentication, have the current token to hand. MIM requires every encrypted parameter to be re-entered whenever its configuration page is saved, so you will need the token again the first time you save the Connectivity page.
+If the management agent uses API-token authentication, keep the current token handy. MIM requires every encrypted parameter to be re-entered whenever its configuration page is saved, so you'll need the token again the first time you save the Connectivity page.
 {% endhint %}
 
 1. Stop any scheduled run profiles that use the management agent.

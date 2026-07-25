@@ -4,7 +4,7 @@ description: Optional tuning settings held in the management agent's appsettings
 
 # Advanced settings
 
-Almost no installation needs to change anything on this page. The defaults are the right answer unless you have measured a reason to move.
+Most installations never need to change these settings. Leave the defaults in place unless you've measured a reason to change them.
 
 The settings live in:
 
@@ -14,7 +14,7 @@ C:\Program Files\Lithnet\Okta Management Agent\appsettings.json
 
 Stop any active run profiles before editing the file, and restart the MIM Synchronization Service afterwards.
 
-Keep the `OktaMA` object and change only what you need. A setting that is not already in the installed file can be added to that object:
+Keep the `OktaMA` object and change only the settings you need. If a setting isn't already present in the installed file, you can add it to that object:
 
 ```json
 {
@@ -27,7 +27,7 @@ Keep the `OktaMA` object and change only what you need. A setting that is not al
 }
 ```
 
-Proxy configuration is not here. It comes from the standard .NET environment variables, described in [Configure an HTTP proxy](../installation/proxy.md).
+Proxy configuration is not set in this file. It comes from the standard .NET environment variables described in [Configure an HTTP proxy](../installation/proxy.md).
 
 ## UserListPageSize
 
@@ -47,8 +47,8 @@ Raising this can shorten an import when factor attributes are selected, because 
 
 ## GroupImportConcurrency
 
-The same, for groups, including the membership request made when `member` is selected. Same default, same caution.
+The same setting for groups, including the membership request made when `member` is selected. The same default and the same caution apply.
 
 ## ConnectionLimit
 
-Maximum HTTP connections held open per server. Default `1000`. There is no normal reason to change this.
+Maximum HTTP connections held open per server. Default `1000`. You should not normally need to change this.

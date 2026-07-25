@@ -10,16 +10,16 @@ description: >-
 
 Okta authenticates a service app by verifying a signed JWT against a public key it holds as a JWK. There are no certificates anywhere in that flow.
 
-This management agent bridges the two. You give it a certificate thumbprint. It finds the certificate in a Windows store, derives the public JWK from the certificate's public key, and signs each OAuth client assertion using the certificate's private key through the Windows cryptographic provider. You register that derived JWK in Okta.
+The management agent bridges the two. You give it a certificate thumbprint, and it finds the certificate in a Windows store, derives the public JWK from the certificate's public key, and signs each OAuth client assertion using the certificate's private key through the Windows cryptographic provider. The derived JWK is what you register in Okta.
 
-The reason for the detour is the private key. Because Windows holds it, it can be marked non-exportable, or live in a TPM or an HSM, and never exist as a file anywhere. Nothing else changes: to Okta this is an ordinary `private_key_jwt` service app.
+The benefit of this approach is that Windows holds the private key, so it can be marked as non-exportable, or held in a TPM or HSM, and never has to exist as a file anywhere. Nothing else changes: to Okta, this is an ordinary `private_key_jwt` service app.
 
-Two things follow from that, and both trip people up:
+This design has two consequences that are worth understanding before you start:
 
 * **Okta never sees the certificate.** It receives one JWK containing a modulus and exponent, or a curve and coordinates. There is no chain, no CA, and no trust decision for Okta to make. A self-signed certificate is entirely normal here.
-* **The JWK `kid` is the certificate thumbprint.** That is what ties the key registered in Okta to the certificate on the MIM server, and it is why replacing or renewing the certificate always means registering a new key in Okta.
+* **The JWK `kid` is the certificate thumbprint.** This is what ties the key registered in Okta to the certificate on the MIM server, and it's why replacing or renewing the certificate always means registering a new key in Okta.
 
-## What the certificate must be
+## Certificate requirements
 
 The management agent checks all of this when it connects, so a mistake here surfaces the first time you retrieve the schema. The certificate must be:
 
@@ -28,13 +28,13 @@ The management agent checks all of this when it connects, so a mistake here surf
 * RSA of at least 2048 bits, or EC on P-256, P-384, or P-521
 * Permitted to sign, if it carries a Key Usage extension
 
-Issuer, subject, SANs, and extended key usage are not checked. Self-signed and CA-issued both work.
+Issuer, subject, SANs, and extended key usage are not checked. Both self-signed and CA-issued certificates work.
 
 RSA keys sign with `RS256`. EC keys sign with `ES256`, `ES384`, or `ES512`, matching the curve.
 
 ## Step 1: Choose the certificate store
 
-This is the step that most often goes wrong, so decide it deliberately.
+This is the step that most often goes wrong, so it's worth taking the time to get it right.
 
 The management agent looks for the thumbprint in two places, in this order:
 
@@ -42,7 +42,7 @@ The management agent looks for the thumbprint in two places, in this order:
 2. `LocalMachine\My`
 
 {% hint style="warning" %}
-`CurrentUser` means the service account, not you. A certificate sitting in the interactive administrator's personal store is invisible to the management agent. This is the usual cause of "certificate not found" when the certificate is plainly there in `certmgr.msc`.
+`CurrentUser` means the service account, not you. A certificate sitting in the interactive administrator's personal store is invisible to the management agent. This is the most common cause of "certificate not found" errors when the certificate is clearly visible in `certmgr.msc`.
 {% endhint %}
 
 Find out which account runs the service:
@@ -59,7 +59,7 @@ Then pick a store:
 | Group managed service account, `LocalSystem`, or you do not have the password | `LocalMachine\My` | Grant the service account read access to the private key. |
 | The cryptographic provider requires the machine store, or the key is shared | `LocalMachine\My` | Grant the service account read access to the private key. |
 
-Either way, the certificate has to be installed on the MIM server that runs the management agent.
+Either way, the certificate needs to be installed on the MIM server that runs the management agent.
 
 ## Step 2: Create the certificate
 
@@ -73,7 +73,7 @@ Invoke-WebRequest -Uri 'https://raw.githubusercontent.com/lithnet/okta-ma-docs/m
 . .\OktaManagementAgentKeys.ps1
 ```
 
-`New-OktaManagementAgentCertificate` creates a non-exportable signing certificate and writes its public JWK. The output directory has to exist already, and an existing output file needs `-Force` to replace.
+`New-OktaManagementAgentCertificate` creates a non-exportable signing certificate and writes its public JWK. The output directory must already exist, and you'll need to add `-Force` to overwrite an existing output file.
 
 Run whichever of the following applies, as the account whose store you chose in Step 1.
 
@@ -113,16 +113,16 @@ $result = New-OktaManagementAgentCertificate `
 ```
 
 {% hint style="info" %}
-Use an EC key in a TPM. TPM 2.0 caps RSA at 2048 bits, so a 3072-bit or 4096-bit RSA key will not be created, and P-256 is the one curve every TPM 2.0 device supports. Anything beyond P-256 depends on the particular TPM.
+Use an EC key in a TPM. TPM 2.0 caps RSA at 2048 bits, so a 3072-bit or 4096-bit RSA key can't be created, and P-256 is the only curve that every TPM 2.0 device supports. Support for anything beyond P-256 depends on the particular TPM.
 {% endhint %}
 
-RSA still works if you need it, at `-RsaKeyLength 2048`.
+RSA still works if you need it; use `-RsaKeyLength 2048`.
 
 ### HSM
 
 Create or enroll the certificate with the HSM vendor's own tooling, then treat it as an existing certificate and continue at Step 3.
 
-The key has to be usable by the MIM Synchronization Service account without any interactive step. There is nobody at the console during a scheduled run to authorize the use of a key.
+The key must be usable by the MIM Synchronization Service account without any interactive steps, as there is nobody at the console during a scheduled run to authorize the use of the key.
 
 ### Subject and expiry
 
@@ -136,7 +136,7 @@ $result = New-OktaManagementAgentCertificate `
     -OutputPath 'C:\Temp\okta-ma-public.jwk.json'
 ```
 
-Whatever expiry you settle on, put the date somewhere you will see it coming. Renewal is work in Okta as well as in MIM.
+Whatever expiry you choose, record the date somewhere you'll see it before it arrives. Renewing the certificate involves work in both Okta and MIM.
 
 ### If you used the LocalMachine store
 
@@ -161,7 +161,7 @@ ConvertTo-OktaPublicJwk `
     -OutputPath 'C:\Temp\okta-ma-public.jwk.json'
 ```
 
-The thumbprint form searches `CurrentUser\My` then `LocalMachine\My`, the same order the management agent uses. Run PowerShell as the service account and it resolves to exactly the certificate the connector will find.
+The thumbprint form searches `CurrentUser\My` then `LocalMachine\My`, the same order the management agent uses. If you run PowerShell as the service account, it will resolve to exactly the same certificate the connector will find.
 
 If you are running as a different account, name the store instead so there is no ambiguity:
 
@@ -172,7 +172,7 @@ Get-Item 'Cert:\LocalMachine\My\0123456789ABCDEF0123456789ABCDEF01234567' |
 
 Only the public key is written. The private key stays in the certificate store or the hardware provider.
 
-The result looks like this. It is safe to email, paste into a ticket, or hand to your Okta administrator:
+The result looks like this. It contains only public key material, so it's safe to email, paste into a ticket, or hand to your Okta administrator:
 
 ```json
 {
@@ -185,14 +185,14 @@ The result looks like this. It is safe to email, paste into a ticket, or hand to
 }
 ```
 
-If you need a JWKS document instead, for a JWKS endpoint or the Okta management API, `ConvertTo-OktaPublicJwks` takes the same parameters and wraps the key in a `keys` array. The Admin Console does not want that form.
+If you need a JWKS document instead, for a JWKS endpoint or the Okta management API, `ConvertTo-OktaPublicJwks` takes the same parameters and wraps the key in a `keys` array. Don't use this format when pasting the key into the Admin Console.
 
 ## Step 4: Register the public key in Okta
 
 Follow [Create the OAuth service app](oauth-service-app.md), pasting the contents of `okta-ma-public.jwk.json` at the public key step. Record the client ID.
 
 {% hint style="warning" %}
-Hand over the JWK file and nothing else. Exporting the certificate defeats the point, and a PFX would carry the private key you just went to the trouble of protecting.
+Provide the JWK file and nothing else. There's no need to export the certificate, and a PFX file would contain the very private key you set out to protect.
 {% endhint %}
 
 Come back here once the app has its public key, scopes, and admin role.
@@ -204,7 +204,7 @@ On the management agent Connectivity page:
 1. Set **Authentication method** to **OAuth 2.0 (X.509 certificate)**.
 2. Enter the app's client ID in **OAuth client ID**.
 3. Enter the certificate thumbprint in **Certificate thumbprint**. Spaces are stripped, so pasting it out of the certificate dialog is fine.
-4. Enter your Okta org URL in **Tenant URL**, for example `https://example.okta.com`. Not the `-admin` hostname.
+4. Enter your Okta org URL in **Tenant URL**, for example `https://example.okta.com`. Don't use the `-admin` hostname.
 5. Set the log file path and log level.
 6. Save the page.
 
@@ -222,4 +222,4 @@ Then continue with [Create the management agent](../installation/create-the-mana
 
 ## Renewal and replacement
 
-A renewed certificate normally has a new key pair, so a new thumbprint, so a new `kid`. That means registering a new public key in Okta and updating the thumbprint in MIM. [Key and certificate rotation](dpop-and-key-rotation.md) covers doing that without an outage.
+A renewed certificate normally has a new key pair, which means a new thumbprint, and therefore a new `kid`. You'll need to register a new public key in Okta and update the thumbprint in MIM. [Key and certificate rotation](dpop-and-key-rotation.md) shows you how to do this without an outage.

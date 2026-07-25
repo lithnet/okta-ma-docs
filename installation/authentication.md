@@ -15,35 +15,35 @@ description: Compare the three ways the management agent can authenticate to Okt
 
 ## API token
 
-The quickest option. An API token carries the Okta permissions of the account that created it, and that account must stay active for the token to keep working.
+This is the quickest option to set up. An API token carries the Okta permissions of the account that created it, and that account must stay active for the token to keep working.
 
-Because a token carries no scope information the connector can read, MIM always displays the full user and group schema. Nothing stops you selecting an attribute or operation the token's account is not allowed to perform, so the MIM configuration has to match that account's access by hand.
+Because a token carries no scope information the connector can read, MIM always displays the full user and group schema. MIM won't stop you from selecting an attribute or operation that the token's account isn't allowed to perform, so it's up to you to keep the MIM configuration in line with that account's access.
 
-Choose it when you want the shortest path, or to keep the method an existing deployment already uses.
+Choose this method when you want the simplest setup, or when you have an existing deployment that already uses it.
 
 ## OAuth with a private JWK
 
-The conventional OAuth setup. The private key is a JWK in a file on the MIM server, and only its public half is registered in Okta. Okta can generate the key pair for you when you create the app, or you can bring your own.
+This is the standard OAuth setup. The private key is a JWK in a file on the MIM server, and only its public half is registered in Okta. Okta can generate the key pair for you when you create the app, or you can bring your own.
 
-Choose it when an access-controlled key file on the MIM server is acceptable.
+Choose this method when you're comfortable with an access-controlled key file on the MIM server.
 
 ## OAuth with an X.509 certificate
 
-The same OAuth flow, but the signing key comes from a Windows certificate instead of a file. That lets a Windows cryptographic provider, TPM, or HSM hold the private key, so it need never be exportable and need never exist as a file.
+This uses the same OAuth flow, but the signing key comes from a Windows certificate instead of a file. This allows the private key to be held by a Windows cryptographic provider, TPM, or HSM, so it never needs to be exportable and never has to exist as a file.
 
-Choose it when your key-handling policy rules out a private key in a file.
+Choose this method when your key-handling policy rules out storing a private key in a file.
 
 ## Client secrets
 
-There is no client secret option, and that is Okta's rule rather than ours. A service app that requests Okta API scopes must authenticate with `private_key_jwt`. Both OAuth options here use it.
+There is no client secret option. Okta requires that a service app requesting Okta API scopes authenticates with `private_key_jwt`, and both OAuth options described here use it.
 
 ## The OAuth service app
 
-Both OAuth methods use an Okta API Services app. Setting one up means:
+Both OAuth methods use an Okta API Services app. Setting one up involves:
 
 1. Registering a public key in Okta
 2. Granting the OAuth scopes for what MIM will manage
 3. Assigning an admin role, and a resource set if you want to narrow it further
 4. Entering the client ID and the key reference in MIM
 
-The scopes decide what MIM presents in its schema. The admin role decides what Okta actually permits at run time. They are separate controls, and both have to be right. See [Create the OAuth service app](../authentication/oauth-service-app.md).
+The scopes determine what MIM presents in its schema, while the admin role determines what Okta actually permits at run time. These are separate controls, and both need to be configured correctly. See [Create the OAuth service app](../authentication/oauth-service-app.md).

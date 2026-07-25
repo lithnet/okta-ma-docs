@@ -26,7 +26,7 @@ With an API token, MIM always shows the full group schema. Select only what the 
 On the Global Parameters page, add the read-only types if your solution needs them as reference data:
 
 * **Include built-in groups** imports `BUILT_IN` groups.
-* **Include app groups** imports `APP_GROUP` groups, the ones created by application and directory integrations.
+* **Include app groups** imports `APP_GROUP` groups, which are created by application and directory integrations.
 
 Both settings change what a full import returns, so run a Full Import and Full Synchronization after changing either.
 
@@ -65,4 +65,4 @@ Scope deletion so it can never reach a `BUILT_IN` or `APP_GROUP` group.
 5. Test deletion last, and only once the connector filters and deprovisioning scoping have been reviewed.
 6. Run a confirming import after every export.
 
-If a create reports an error, look at Okta before you retry. Exports are not transactional, so the group may well have been created and a following membership assignment failed.
+If a create reports an error, check Okta before you retry. Exports are not transactional, so the group may have been created even though a later membership assignment failed.

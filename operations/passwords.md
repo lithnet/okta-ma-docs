@@ -23,7 +23,7 @@ With OAuth, grant `okta.users.manage` to the service app, and assign an admin ro
 
 With an API token, the account that created it needs the same access.
 
-Okta will also refuse a password that the user's password policy rejects, and some operations depend on the user's status and authentication provider. A user mastered by an external provider, for instance, does not take a password from MIM.
+Okta will also refuse a password that the user's password policy rejects, and some operations depend on the user's status and authentication provider. A user mastered by an external provider, for example, won't accept a password from MIM.
 
 ## Step 3: Configure MIM password synchronization
 
@@ -45,6 +45,6 @@ A user created by an export is created against the Okta authentication provider 
 3. Sign in to Okta as that user to confirm the password works.
 4. Test a password you know the Okta policy will reject, and confirm the failure is visible to whoever operates the system.
 
-Step 4 matters more than it looks. A password rejected by Okta policy is the most common failure in production, and you want to know what it looks like in MIM before it happens for real.
+Don't skip the last test. A password rejected by the Okta policy is the most common failure you'll see in production, and it's worth knowing what it looks like in MIM before it happens with a real user.
 
 If a password is rejected, check the Okta password policy, the user's status and authentication provider, the service app or token permissions, and, for a change operation, the current password MIM supplied.
