@@ -1,69 +1,68 @@
+---
+description: Configure the management agent to import and manage Okta groups and their membership.
+---
+
 # Set up groups and membership
 
-This guide will take you through adding groups to the management agent and configuring group and membership imports and exports.
+Only `OKTA_GROUP` groups can be written to. `BUILT_IN` and `APP_GROUP` groups belong to Okta or to another application, and the management agent will only ever read them.
 
-## Step 1: Choose import-only or management access
+## Step 1: Decide between import-only and management access
 
-For OAuth authentication, grant one of these scopes to the Okta service app:
+With OAuth, grant the service app one of:
 
-* `okta.groups.read` to import groups and membership without exporting changes
-* `okta.groups.manage` to import, create, update, and delete groups and manage membership
+* `okta.groups.read` to import groups and membership without exporting anything
+* `okta.groups.manage` to import, create, update, and delete groups and manage their membership
 
-The service app also needs an administrative role and resource set that covers the required groups and users. Membership exports require both group membership and user group-membership permissions.
+Membership exports touch both objects, so the admin role needs the group membership permission and the user group-membership permission. [Create the OAuth service app](../authentication/oauth-service-app.md#step-5-assign-an-admin-role) lists them.
 
-After changing scopes, retrieve the MIM schema again.
+Retrieve the MIM schema again after any scope change.
 
-API-token authentication displays the full group schema. The token account must have access to the groups and operations selected in MIM.
+With an API token, MIM always shows the full group schema. Select only what the token's account is permitted to perform.
 
-## Step 2: Choose the group types to import
+## Step 2: Choose which group types to import
 
-`OKTA_GROUP` groups are always imported when the `group` object type is selected. These are the groups that MIM can manage.
+`OKTA_GROUP` groups are always imported when the `group` object type is selected.
 
-On the Global Parameters page, select either of these options if MIM also needs the groups as read-only reference data:
+On the Global Parameters page, add the read-only types if your solution needs them as reference data:
 
 * **Include built-in groups** imports `BUILT_IN` groups.
-* **Include app groups** imports `APP_GROUP` groups created by another application or directory integration.
+* **Include app groups** imports `APP_GROUP` groups, the ones created by application and directory integrations.
 
-Do not configure outbound flows or deletion rules for `BUILT_IN` or `APP_GROUP` groups.
+Both settings change what a full import returns, so run a Full Import and Full Synchronization after changing either.
 
-## Step 3: Select the group object type and attributes
+## Step 3: Select the object type and attributes
 
-Select the `group` object type in the management agent.
+Select the `group` object type. `id` is mandatory. Add `name` and `description` if you need the group profile, and `type` if your connector filters need to tell the group types apart.
 
-The `id` attribute is mandatory. Select `name` and `description` if MIM needs the group profile.
-
-Select `member` if MIM needs group membership. Membership import adds a query for each imported group and can significantly increase import time.
+Select `member` only if MIM needs membership. It adds a membership query for every imported group, which on a large tenant dominates the import time.
 
 ## Step 4: Configure joins and projections
 
-Configure the join and projection rules required by the MIM design.
+The anchor is the Okta group `id`, and so is the DN on import.
 
-The Okta group `id` is the connector anchor. When provisioning a group, use any unique temporary distinguished name, such as a GUID. The management agent replaces it with the Okta `id` after creation.
+When MIM provisions a group it supplies its own DN. Use any unique value, such as a GUID. The export returns the Okta `id` as the anchor and the confirming import replaces the temporary DN with it.
 
 ## Step 5: Configure outbound attribute flows
 
-For `OKTA_GROUP` groups, MIM can export `name`, `description`, and `member`.
+MIM can export `name`, `description`, and `member` on `OKTA_GROUP` groups.
 
-Each `member` value must reference a user connector by its Okta `id`. Make sure user connectors are joined before exporting membership.
+Each `member` value is the Okta `id` of a user connector, so the user objects have to be joined or projected before membership will export cleanly. Membership is exported one member at a time, so a large initial membership load is a large number of API calls.
 
-Use connector filters and outbound flow scoping to ensure that `BUILT_IN` and `APP_GROUP` groups never receive exports.
+Use connector filters and outbound flow scoping so that `BUILT_IN` and `APP_GROUP` groups can never receive an export. Okta will reject the write, and the export will report an error for every affected object.
 
 ## Step 6: Configure deprovisioning
 
-Configure MIM to stage a connector deletion when an `OKTA_GROUP` group should be deleted.
+Stage a connector delete when an `OKTA_GROUP` group should be removed. Group deletion in Okta is permanent and there is no deactivated state, so only a full import confirms it.
 
-Do not scope `BUILT_IN` or `APP_GROUP` groups for deletion.
+Scope deletion so it can never reach a `BUILT_IN` or `APP_GROUP` group.
 
-A permanently deleted group is detected by a later Full Import.
+## Step 7: Test
 
-## Step 7: Test group management
+1. Run Full Import and Full Synchronization, and confirm the group types you expected are present.
+2. Confirm membership if you selected `member`.
+3. Test group creation and a profile update.
+4. Test adding and removing a member.
+5. Test deletion last, and only once the connector filters and deprovisioning scoping have been reviewed.
+6. Run a confirming import after every export.
 
-1. Run Full Import and Full Synchronization.
-2. Confirm that the expected group types are present.
-3. Confirm membership if `member` was selected.
-4. If management is enabled, test group creation and a profile update.
-5. Test membership addition and removal.
-6. Test deletion only after the connector filters and deprovisioning rules have been reviewed.
-7. Run a confirming import after each export.
-
-If a create reports an error, check Okta before retrying. The group may have been created before a membership update failed.
+If a create reports an error, look at Okta before you retry. Exports are not transactional, so the group may well have been created and a following membership assignment failed.

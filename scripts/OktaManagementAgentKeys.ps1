@@ -34,7 +34,7 @@ function ConvertTo-OktaNormalizedCertificateThumbprint {
     return $normalized
 }
 
-function Resolve-OktaJwksOutputPath {
+function Resolve-OktaOutputPath {
     [OutputType([string])]
     [CmdletBinding()]
     param(
@@ -79,13 +79,7 @@ function Get-OktaManagementAgentCertificate {
         $certificatePath = "Cert:\$storeLocation\My\$normalizedThumbprint"
 
         if (Test-Path -LiteralPath $certificatePath) {
-            $certificateMatches = @(Get-Item -LiteralPath $certificatePath)
-
-            if ($certificateMatches.Count -gt 1) {
-                throw "More than one certificate with thumbprint '$normalizedThumbprint' was found in $storeLocation\My."
-            }
-
-            return $certificateMatches[0]
+            return Get-Item -LiteralPath $certificatePath
         }
     }
 
@@ -126,7 +120,7 @@ function Assert-OktaManagementAgentCertificate {
     }
 }
 
-function ConvertTo-OktaPublicJwk {
+function New-OktaPublicJwkObject {
     [OutputType([System.Collections.Specialized.OrderedDictionary])]
     [CmdletBinding()]
     param(
@@ -142,7 +136,7 @@ function ConvertTo-OktaPublicJwk {
     if ($null -ne $rsa) {
         try {
             if ($rsa.KeySize -lt 2048) {
-                throw "Certificate '$keyId' has a $($rsa.KeySize)-bit RSA key. Okta Management Agent requires at least 2048 bits."
+                throw "Certificate '$keyId' has a $($rsa.KeySize)-bit RSA key. The Okta management agent requires at least 2048 bits."
             }
 
             $parameters = $rsa.ExportParameters($false)
@@ -220,6 +214,63 @@ function ConvertTo-OktaPublicJwk {
     }
 }
 
+function Export-OktaPublicKeyDocument {
+    [OutputType([string])]
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory = $true)]
+        [System.Security.Cryptography.X509Certificates.X509Certificate2]
+        $Certificate,
+
+        [string]
+        $ResolvedOutputPath,
+
+        [switch]
+        $AsKeySet
+    )
+
+    $publicJwk = New-OktaPublicJwkObject -Certificate $Certificate
+    $document = if ($AsKeySet) { [ordered]@{ keys = @($publicJwk) } } else { $publicJwk }
+    $json = $document | ConvertTo-Json -Depth 5
+
+    if (-not [string]::IsNullOrWhiteSpace($ResolvedOutputPath)) {
+        $utf8WithoutBom = New-Object System.Text.UTF8Encoding($false)
+        [IO.File]::WriteAllText($ResolvedOutputPath, $json, $utf8WithoutBom)
+    }
+
+    return $json
+}
+
+function ConvertTo-OktaPublicJwk {
+    [OutputType([string])]
+    [CmdletBinding(DefaultParameterSetName = 'Thumbprint')]
+    param(
+        [Parameter(Mandatory = $true, ParameterSetName = 'Thumbprint')]
+        [string]
+        $Thumbprint,
+
+        [Parameter(Mandatory = $true, ValueFromPipeline = $true, ParameterSetName = 'Certificate')]
+        [System.Security.Cryptography.X509Certificates.X509Certificate2]
+        $Certificate,
+
+        [string]
+        $OutputPath,
+
+        [switch]
+        $Force
+    )
+
+    process {
+        $resolvedOutputPath = Resolve-OktaOutputPath -OutputPath $OutputPath -Force:$Force
+
+        if ($PSCmdlet.ParameterSetName -eq 'Thumbprint') {
+            $Certificate = Get-OktaManagementAgentCertificate -Thumbprint $Thumbprint
+        }
+
+        return Export-OktaPublicKeyDocument -Certificate $Certificate -ResolvedOutputPath $resolvedOutputPath
+    }
+}
+
 function ConvertTo-OktaPublicJwks {
     [OutputType([string])]
     [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseSingularNouns', '', Justification = 'JWKS is the standards-defined name for a JSON Web Key Set.')]
@@ -241,22 +292,13 @@ function ConvertTo-OktaPublicJwks {
     )
 
     process {
-        $resolvedOutputPath = Resolve-OktaJwksOutputPath -OutputPath $OutputPath -Force:$Force
+        $resolvedOutputPath = Resolve-OktaOutputPath -OutputPath $OutputPath -Force:$Force
 
         if ($PSCmdlet.ParameterSetName -eq 'Thumbprint') {
             $Certificate = Get-OktaManagementAgentCertificate -Thumbprint $Thumbprint
         }
 
-        $publicJwk = ConvertTo-OktaPublicJwk -Certificate $Certificate
-        $jwks = [ordered]@{ keys = @($publicJwk) }
-        $json = $jwks | ConvertTo-Json -Depth 5
-
-        if ($null -ne $resolvedOutputPath) {
-            $utf8WithoutBom = New-Object System.Text.UTF8Encoding($false)
-            [IO.File]::WriteAllText($resolvedOutputPath, $json, $utf8WithoutBom)
-        }
-
-        return $json
+        return Export-OktaPublicKeyDocument -Certificate $Certificate -ResolvedOutputPath $resolvedOutputPath -AsKeySet
     }
 }
 
@@ -292,7 +334,7 @@ function New-OktaManagementAgentCertificate {
         $Force
     )
 
-    $resolvedOutputPath = Resolve-OktaJwksOutputPath -OutputPath $OutputPath -Force:$Force
+    $resolvedOutputPath = Resolve-OktaOutputPath -OutputPath $OutputPath -Force:$Force
 
     if ($NotAfter -le (Get-Date)) {
         throw 'The certificate expiry date must be in the future.'
@@ -302,7 +344,7 @@ function New-OktaManagementAgentCertificate {
     $action = "Create a non-exportable $KeyType signing certificate"
 
     if ($null -ne $resolvedOutputPath) {
-        $action = "$action and write its public JWKS to '$resolvedOutputPath'"
+        $action = "$action and write its public JWK to '$resolvedOutputPath'"
     }
 
     if (-not $PSCmdlet.ShouldProcess($target, $action)) {
@@ -356,13 +398,13 @@ function New-OktaManagementAgentCertificate {
         throw "Failed to create the certificate in $StoreLocation\My. The certificate provider did not return a certificate."
     }
 
-    $jwks = ConvertTo-OktaPublicJwks -Certificate $certificate -OutputPath $resolvedOutputPath -Force
+    $jwk = Export-OktaPublicKeyDocument -Certificate $certificate -ResolvedOutputPath $resolvedOutputPath
 
     return [pscustomobject]@{
         Certificate = $certificate
         Thumbprint = ConvertTo-OktaNormalizedCertificateThumbprint -Thumbprint $certificate.Thumbprint
         StoreLocation = "$StoreLocation\My"
-        Jwks = $jwks
-        JwksPath = $resolvedOutputPath
+        Jwk = $jwk
+        JwkPath = $resolvedOutputPath
     }
 }

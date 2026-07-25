@@ -1,33 +1,37 @@
+---
+description: What the management agent presents to MIM, and what controls it.
+---
+
 # Schema and attributes
 
-The management agent reads the default Okta user schema when MIM retrieves its schema. This includes base and custom user attributes. The group schema is fixed.
+When MIM retrieves the schema, the management agent reads the default Okta user profile and builds the `user` object type from its base and custom attributes. The `group` object type is fixed.
 
 ## OAuth scopes
 
-With OAuth authentication, the granted scopes determine which object types and export operations MIM sees.
+With OAuth, the scopes Okta actually granted decide what MIM is shown. The connector reads them from the access token, so the schema reflects the real grant rather than anything typed into the MIM configuration. If the schema is not what you expected, the grant in Okta is what needs changing.
 
 ![The user and group object types available after schema retrieval.](../images/v3/mim-select-object-types.png)
 
 | Granted scope | MIM schema |
 | --- | --- |
-| No user scope | The `user` object type is not shown. |
-| `okta.users.read` | `user` is shown with import-only attributes. Write-only Okta attributes are not shown. |
+| No user scope | The `user` object type is not shown at all. |
+| `okta.users.read` | `user` is shown with import-only attributes. Write-only Okta attributes are omitted. |
 | `okta.users.manage` | `user` is shown with its supported import and export attributes. |
-| No group scope | The `group` object type is not shown. |
+| No group scope | The `group` object type is not shown at all. |
 | `okta.groups.read` | `group` is shown with import-only attributes. |
 | `okta.groups.manage` | `group` is shown with its supported import and export attributes. |
 
-`okta.schemas.read` is required to retrieve the schema. If both read and manage are granted for an object type, the manage result applies.
+`okta.schemas.read` is required in every case, because the connector reads the Okta user profile to build the user schema. If both a read and a manage scope are granted for an object type, the manage result applies.
 
-The management agent asks Okta for the supported schema, user, and group scopes and uses the scopes returned in the access token to build the MIM schema. It does not infer access from the app configuration entered by the operator.
+An API token shows the full `user` and `group` schema, with everything the connector supports, regardless of what the token's account can do.
 
-API-token authentication shows the full `user` and `group` schema.
-
-OAuth scopes and administrative roles solve different parts of access control. Scopes determine what the management agent presents to MIM. The app's assigned administrative role and resource set determine which objects and operations Okta actually permits. Okta does not expose those effective role boundaries during schema retrieval, so a schema can be retrieved successfully while an import or export against an out-of-scope object returns `403 Forbidden`.
+{% hint style="info" %}
+Scopes and admin roles control different things. Scopes decide what the connector presents to MIM. The app's admin role and resource set decide what Okta permits at run time, and Okta does not reveal those boundaries during schema retrieval. A schema can retrieve perfectly and an import or export can still return `403 Forbidden`.
+{% endhint %}
 
 ## User attributes
 
-The management agent adds these attributes to the attributes returned by the Okta user schema.
+These attributes are added by the management agent, on top of whatever the Okta user profile returns.
 
 | Attribute | Type | Direction |
 | --- | --- | --- |
@@ -45,21 +49,21 @@ The management agent adds these attributes to the attributes returned by the Okt
 | `availableFactors` | Multivalued string | Import only |
 | `suspended` | Boolean | Import and export with user management access, otherwise import only |
 
-Use `suspended` for suspension changes. Do not create an outbound flow for `status`.
+`suspended` is how you suspend and unsuspend a user. `status` is import-only, so there is nothing to flow to it, and activation and deprovisioning are driven by the global settings instead.
 
 ![Selecting user lifecycle attributes, including suspended.](../images/v3/mim-select-user-lifecycle-attributes.png)
 
 ## Custom user attributes
 
-Create custom attributes in the default Okta user profile before retrieving the MIM schema. Their direction in MIM follows the mutability configured in Okta:
+Add custom attributes to the default Okta user profile before retrieving the MIM schema. Their direction in MIM follows the mutability set in Okta:
 
 | Okta mutability | MIM direction |
 | --- | --- |
 | `READ_WRITE` | Import and export |
-| `WRITE_ONLY` | Export only when user management is available |
+| `WRITE_ONLY` | Export only, and only with user management access |
 | `READ_ONLY` or `IMMUTABLE` | Import only |
 
-The following Okta data types are supported:
+Okta data types map like this:
 
 | Okta type | MIM type |
 | --- | --- |
@@ -67,17 +71,13 @@ The following Okta data types are supported:
 | `boolean` | Boolean |
 | `integer` | Integer |
 | `number` | String |
-| `array` | Multivalued attribute |
+| `array` | Multivalued attribute of the item type |
 
-`managerId` is presented as a reference to another Okta user.
+`managerId` is the exception: it is presented as a reference to another Okta user rather than as a string.
 
 ![Custom Okta profile attributes on the MIM Select Attributes page.](../images/v3/mim-select-user-custom-attribute.png)
 
 ## Group attributes
-
-MIM presents attributes from all selected object types in one combined list. The group `member` attribute can therefore appear alongside selected user and custom profile attributes.
-
-![The combined attribute list, including the group member attribute.](../images/v3/mim-select-group-attributes.png)
 
 | Attribute | Type | Direction |
 | --- | --- | --- |
@@ -90,18 +90,28 @@ MIM presents attributes from all selected object types in one combined list. The
 | `description` | String | Import and export with group management access, otherwise import only |
 | `member` | Multivalued reference | Import and export with group management access, otherwise import only |
 
-Only `OKTA_GROUP` groups can be changed. Do not create outbound flows for `BUILT_IN` or `APP_GROUP` groups.
+Only `OKTA_GROUP` groups are writable, whatever the schema says. Scope your outbound flows so `BUILT_IN` and `APP_GROUP` groups never receive one.
 
-## Import performance
+MIM lists the attributes of every selected object type together on one page, so the group `member` attribute appears in the same list as the user attributes.
 
-Selecting `availableFactors` or `enrolledFactors` adds factor queries for every imported user. Selecting group `member` adds a membership query for every imported group. Select these attributes only when the MIM solution needs them.
+![The combined attribute list, including the group member attribute.](../images/v3/mim-select-group-attributes.png)
 
-## Schema refresh
+## Import cost of factor and membership attributes
 
-Retrieve the schema again after:
+Three attributes are more expensive than the rest, because each one is a separate API call:
+
+* `enrolledFactors` costs one call per imported user
+* `availableFactors` costs one call per imported user
+* group `member` costs one call per imported group
+
+Selecting all three on a large tenant will dominate the import time. Select them only if the solution reads them.
+
+## When to retrieve the schema again
+
+MIM schemas do not refresh by themselves. Retrieve the schema again after:
 
 * Adding, removing, or changing a custom Okta user attribute
-* Changing OAuth scope grants
-* Installing a release that changes the management agent schema
+* Changing the OAuth scope grants
+* Installing a release whose notes say the schema changed
 
-After retrieving the schema, review object types and attribute directions, update attribute flows, and run a Full Import and Full Synchronization before resuming exports.
+Then review the object types and attribute directions, update the affected attribute flows, and run a Full Import and Full Synchronization before you resume exporting.

@@ -1,51 +1,50 @@
+---
+description: Configure the management agent to set and change Okta user passwords.
+---
+
 # Set up password management
 
-The management agent can set a user's password or change a password when the current password is supplied.
+The management agent supports both MIM password operations:
 
-## Step 1: Complete normal user synchronization
+* **Set password**, where MIM supplies only the new password. This is what password reset and password synchronization use.
+* **Change password**, where MIM supplies the current password as well. Okta validates the current password before applying the new one.
 
-Configure and test user imports before enabling password management.
+Either way the password goes to Okta, and Okta's password policy decides whether it is accepted.
 
-Confirm that the source and Okta connectors are joined through the intended metaverse object and that the Okta connector uses the correct user `id`.
+## Step 1: Get user synchronization working first
+
+Configure and test user imports before you enable password management. A password operation targets a joined connector, so if the joins are wrong the passwords go to the wrong place or nowhere at all.
+
+Confirm the source and Okta connectors are joined through the intended metaverse object.
 
 ## Step 2: Configure Okta access
 
-For OAuth authentication:
+With OAuth, grant `okta.users.manage` to the service app, and assign an admin role that includes the credential permissions listed in [Create the OAuth service app](../authentication/oauth-service-app.md#step-5-assign-an-admin-role). Make sure the target users fall inside the app's resource set.
 
-1. Grant `okta.users.manage` to the service app.
-2. Assign the user and credential permissions required for the selected password operations.
-3. Make sure the target users are included in the app's resource set.
+With an API token, the account that created it needs the same access.
 
-For API-token authentication, make sure the account that created the token can perform the required password operations for the target users.
-
-Okta password policy, user status, authentication provider, and profile mastering must also permit the operation.
+Okta will also refuse a password that the user's password policy rejects, and some operations depend on the user's status and authentication provider. A user mastered by an external provider, for instance, does not take a password from MIM.
 
 ## Step 3: Configure MIM password synchronization
 
-Configure the MIM password-management infrastructure for the source system. For Active Directory password synchronization, configure PCNS on the required domain controllers.
+This is ordinary MIM password management, with the Okta management agent as a target:
 
-Enable password synchronization in MIM and select the source and Okta management agents.
+1. Configure the password-management infrastructure for the source system. For Active Directory, that means PCNS on the relevant domain controllers.
+2. Enable password synchronization in MIM and select the source and Okta management agents.
 
-MIM password synchronization is one-way. Configure one authoritative password source.
+MIM password synchronization is one-way, so pick a single authoritative source. Microsoft's [password management documentation](https://learn.microsoft.com/en-us/microsoft-identity-manager/infrastructure/mim2016-password-management) covers the MIM and PCNS side.
 
-See Microsoft's [MIM password-management documentation](https://learn.microsoft.com/en-us/microsoft-identity-manager/infrastructure/mim2016-password-management) for MIM and PCNS configuration.
+## Passwords on newly created users
 
-## Step 4: Choose the required operations
+A user created by an export is created against the Okta authentication provider with no password, unless MIM supplies one as part of the create. If it does, the connector includes it in the create request, so the user exists with that password from the moment it is created rather than getting one on a later operation.
 
-### Set password
+## Step 4: Test
 
-MIM supplies a new password without the current password. Use this for password reset and password synchronization.
+1. Pick a non-production user that is joined to the right Okta connector.
+2. Run the set or change operation you need and confirm MIM reports success.
+3. Sign in to Okta as that user to confirm the password works.
+4. Test a password you know the Okta policy will reject, and confirm the failure is visible to whoever operates the system.
 
-### Change password
+Step 4 matters more than it looks. A password rejected by Okta policy is the most common failure in production, and you want to know what it looks like in MIM before it happens for real.
 
-MIM supplies the current and new passwords. Okta validates the current password and applies the user's password policy.
-
-## Step 5: Test password management
-
-1. Select a non-production user joined to the correct Okta connector.
-2. Test the required set or change operation.
-3. Confirm that MIM reports success.
-4. Confirm that the new password works according to the Okta sign-in and password policy.
-5. Test a known policy failure and confirm that the error is visible to the operator.
-
-If a password is rejected, check the Okta password policy, user status, authentication provider, service app or token permissions, and the current password where applicable.
+If a password is rejected, check the Okta password policy, the user's status and authentication provider, the service app or token permissions, and, for a change operation, the current password MIM supplied.

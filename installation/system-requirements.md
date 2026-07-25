@@ -1,21 +1,23 @@
+---
+description: What the MIM server needs before you install the management agent.
+---
+
 # System requirements
 
-The management agent requires:
+Install the management agent on the server running the MIM Synchronization Service. It needs:
 
-* Microsoft Identity Manager 2016 Synchronization Service version 4.1.3441 or later
-* A supported 64-bit Windows Server operating system
+* MIM 2016 Synchronization Service, version 4.1.3441 or later
+* 64-bit Windows Server
 * .NET Framework 4.8
-* Local administrator rights to install or upgrade the management agent
-* Outbound HTTPS access to the Okta organization
+* Local administrator rights to install or upgrade
+* Outbound HTTPS to your Okta org
 
-The installer includes the runtime required by the management agent. A separate .NET 10 runtime installation is not required.
+The installer finds the Synchronization Service from the registry, so there is no install path to choose, and it will not run if the service is not there. The .NET runtime the connector itself uses ships inside the MSI, so there is nothing else to install.
 
-The MIM Synchronization Service account requires:
+The MIM Synchronization Service account needs:
 
-* Write access to the configured log directory
-* Read access to the private JWK file when private JWK authentication is used
-* Access to the certificate private key when certificate authentication is used
+* Write access to the directory holding the management agent log file
+* Read access to the private JWK file, if you use private JWK authentication
+* Use of the certificate private key, if you use X.509 certificate authentication
 
-For OAuth authentication, prepare an Okta API Services app with the required public key, OAuth scopes, and administrative role. For API-token authentication, prepare an API token created by an account with the required Okta access. The setup guides walk through both options.
-
-If outbound HTTPS access requires a proxy, complete [Configure an HTTP proxy](proxy.md) before retrieving the management agent schema.
+If the server reaches the internet through a proxy, set that up before you retrieve the schema. See [Configure an HTTP proxy](proxy.md).

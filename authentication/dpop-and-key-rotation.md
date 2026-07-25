@@ -1,64 +1,63 @@
+---
+description: Require DPoP for the service app, and replace an OAuth signing key or certificate without an outage.
+---
+
 # DPoP and key rotation
 
-## Enable DPoP in Okta
+## Requiring DPoP
 
-The management agent supports DPoP for OAuth authentication. To require DPoP for the service app:
+The management agent supports DPoP, and needs nothing configured in MIM for it. If you want to require it:
 
 1. Open the service app in the Okta Admin Console.
-2. Open the **General** tab.
-3. In **General Settings**, edit **Proof of possession**.
-4. Enable **Require Demonstrating Proof of Possession (DPoP) header in token requests**.
-5. Save the app.
+2. On the **General** tab, under **General Settings**, edit **Proof of possession**.
+3. Enable **Require Demonstrating Proof of Possession (DPoP) header in token requests**.
+4. Save the app.
 
 ![Requiring DPoP proofs for the service app.](../images/v3/okta-dpop-setting.png)
 
-No additional DPoP configuration is required in MIM.
+Okta's [DPoP documentation](https://developer.okta.com/docs/guides/dpop/) describes the setting.
 
-See Okta's [DPoP documentation](https://developer.okta.com/docs/guides/dpop/) for information about the Okta setting.
+## Replacing a signing key
 
-## Replace an OAuth signing key
+An Okta service app can hold several public keys at once, and each client assertion names the key that signed it through its `kid`. That is what makes a clean changeover possible: register the new key alongside the old one, switch MIM over, confirm it works, and only then remove the old key.
 
-Keep the old key working until the replacement has been tested. During the change, the Okta service app contains both public keys.
+This applies equally to a private JWK and to an X.509 certificate. A renewed certificate normally has a new key pair, so a new thumbprint, so a new `kid`, which makes renewal the same job as replacement.
+
+You will need a Super Administrator to edit the app's keys, the same as when the OAuth scopes were granted.
 
 ### Step 1: Create the replacement key
 
-Choose the guide that matches the authentication method:
+For a private JWK, create a new key pair and keep the public half. See [OAuth with a private JWK](private-jwk.md#step-1-get-a-key-pair).
 
-* For a private key file, create a replacement private JWK and its matching public JWK.
-* For a certificate, follow [OAuth with an X.509 certificate](x509-certificate.md) to create or select the replacement certificate and export its public JWKS.
+For a certificate, create or enroll the replacement and export its public JWK. See [OAuth with an X.509 certificate](x509-certificate.md#step-2-create-the-certificate).
+
+Give the new private JWK a `kid` that differs from the old one. A certificate does this for you, because the `kid` is its thumbprint.
 
 Do not change the MIM configuration yet.
 
-### Step 2: Add the replacement public key to Okta
+### Step 2: Add the new public key to Okta
 
-1. Open the existing service app in the Okta Admin Console.
-2. Open the **General** tab and edit **Client Credentials**.
-3. Add the replacement public JWK or JWKS.
-4. Leave the old public key in the app.
-5. Save the app.
+1. Open the service app in the Okta Admin Console.
+2. On the **General** tab, in **Client Credentials**, select **Edit**.
+3. In **Public keys**, select **Add** and paste the new public JWK.
+4. Leave the old key in place.
+5. Save.
 
-After an app has Okta API scope grants, a Super Administrator must rotate its public keys.
+The app now holds both keys and accepts assertions signed by either.
 
-### Step 3: Change the MIM configuration
+### Step 3: Point MIM at the new key
 
-Update the private JWK path or certificate thumbprint on the Connectivity page, then save the management agent.
+On the Connectivity page, update the **Private JWK file path** or the **Certificate thumbprint**, then save the management agent.
 
-### Step 4: Test the replacement
+### Step 4: Test
 
 1. Retrieve the schema.
 2. Run a controlled import.
-3. If the management agent exports changes, run a controlled export and a confirming import.
-4. Confirm that the runs complete successfully before retiring the old key.
+3. If the management agent exports, run a controlled export and a confirming import.
 
-If a test fails, restore the old private JWK path or certificate thumbprint. The old public key is still registered in Okta.
+If anything fails, put the old path or thumbprint back on the Connectivity page. The old key is still registered in Okta, so the management agent starts working again immediately.
 
 ### Step 5: Retire the old key
 
-1. Remove the old public key from the Okta service app.
-2. Remove or archive the old private key according to the organization's key-retention policy.
-
-## Renew an X.509 certificate
-
-A renewed certificate normally has a new key pair and thumbprint. Follow the signing-key replacement steps above: add the new public JWK to Okta, change the thumbprint in MIM, test the replacement, and then remove the old public key.
-
-Monitor certificate expiry so the replacement can be completed before the certificate expires.
+1. Remove the old public key from the service app.
+2. Delete or archive the old private key according to your key retention policy. For a certificate, remove it from the store on the MIM server once you are sure nothing else uses it.

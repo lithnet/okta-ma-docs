@@ -25,7 +25,6 @@
 * [Connectivity settings](configuration/connectivity.md)
 * [Global settings](configuration/global-settings.md)
 * [Schema and attributes](configuration/schema.md)
-* [Run profiles](configuration/run-profiles.md)
 
 ## Operations
 

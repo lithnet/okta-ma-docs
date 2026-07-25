@@ -1,80 +1,91 @@
+---
+description: Common failures, and the first things to check for each.
+---
+
 # Troubleshooting
 
-Start with the MIM run-history error. Match its time with the management agent log and the Windows Application event log source `Lithnet Okta MA`.
+Start with the error in the MIM run history, then match its time against the management agent log and the Windows Application log source `Lithnet Okta MA`.
+
+Two things explain most of what looks confusing here. The connector does its real validation when it first connects, so problems with keys, certificates, and scopes surface when you retrieve the schema rather than when you save the page. And a scope is not a permission: the schema can retrieve perfectly and an import or export can still be refused by Okta.
 
 ## Installation and configuration
 
 | Problem | Check |
 | --- | --- |
-| **Okta (Lithnet)** is not listed | Close and reopen Synchronization Service Manager. Restart the MIM Synchronization Service after an install or upgrade. |
-| Connectivity page cannot be saved | Complete all fields required by the selected authentication method. Check the tenant URL, timeout, and log path. |
-| Connection works interactively but fails in MIM | Check the `HTTPS_PROXY` and `NO_PROXY` environment inherited by the MIM Synchronization Service. Restart the service after changing machine environment variables. |
-| MIM requests the API token again | Enter the current token. MIM requires encrypted values again whenever the page is changed. |
-| Log file is not created | Check the path and grant the MIM Synchronization Service account write access to the directory. |
+| **Okta (Lithnet)** is not in the management agent list | Close and reopen Synchronization Service Manager. If it is still missing, restart the MIM Synchronization Service. This is usual after installing or upgrading while the service was running. |
+| The Connectivity page will not save | Fill in every field the selected authentication method requires. Check the tenant URL, the timeout, and the log path. |
+| It works from your workstation but fails in MIM | The service runs as a different account. Check `HTTPS_PROXY` and `NO_PROXY` in the machine environment, and restart the service after changing them. |
+| MIM asks for the API token again | Enter it. MIM clears encrypted parameters whenever the page is saved. |
+| No log file is created | Check the path, and grant the MIM Synchronization Service account write access to the directory. |
+| Tenant URL is rejected | It must be the org root over HTTPS, with no path, query string, or fragment. Not the `-admin` hostname, an authorization server path, or the token endpoint. |
 
 ## API token
 
 | Problem | Check |
 | --- | --- |
-| `401 Unauthorized` | Token value, token expiry or revocation, token owner status, network-zone restrictions, and tenant URL. |
-| `403 Forbidden` | Administrative access of the account that created the token and access to the target object. |
+| `401 Unauthorized` | The token value, whether it has expired or been revoked, whether its owning account is still active, network zone restrictions on the token, and the tenant URL. |
+| `403 Forbidden` | The administrative access of the account that created the token, and whether it covers the object being touched. |
 
 ## OAuth
 
 | Problem | Check |
 | --- | --- |
-| `invalid_client` | Client ID, tenant URL, registered public key, `kid`, signing algorithm, and certificate validity. |
-| `invalid_scope` or `consent_required` | Grant `okta.schemas.read` and at least one supported user or group scope to the service app. |
-| Token succeeds but an API returns `403` | Check both the OAuth scope and the service app's administrative role and resource set. |
-| Schema retrieval succeeds but export fails | Test the role permissions for the specific user, lifecycle, password, group, membership, or delete operation. |
-| Schema still shows old access after scope changes | Retrieve the management agent schema again. MIM schemas do not change automatically. |
+| `invalid_client` | Client ID, tenant URL, whether the public key is actually registered on the app, that the `kid` matches, the signing algorithm, and certificate validity. |
+| `invalid_scope` or `consent_required` | Grant `okta.schemas.read` and at least one user or group scope to the service app. |
+| The token is issued but an API call returns `403` | The scope got you the token; the admin role and resource set decide the rest. Check both. |
+| Schema retrieves but an export fails | Test the role permission for that specific operation: user, lifecycle, password, group, membership, or delete. |
+| The schema still shows the old access after a scope change | Retrieve the schema again. MIM never refreshes it by itself. |
+| Schema retrieval fails under a custom admin role | Okta publishes no permission covering the user profile schema, which the connector must read. Standard roles include it; a custom role may not. |
 
 ## Private JWK
 
 | Problem | Check |
 | --- | --- |
-| Path must be fully qualified | Enter a drive-qualified or UNC path. The field stores a path, not the JWK contents. |
-| File not found or access denied | Check the path and grant the MIM Synchronization Service account read access. |
-| Invalid JWK JSON | Use one private JWK object, not a JWKS collection. Check the `kid`, `alg`, key type, private values, UTF-8 encoding, and 65,536-byte limit. |
-| Key has no private values | Confirm that the private JWK file was selected, not the public JWK registered in Okta. |
+| The path must be fully qualified | Enter a drive-qualified or UNC path. The field takes a path, not the JWK itself. |
+| File not found, or access denied | Check the path, and grant the MIM Synchronization Service account read access to the file. |
+| The JWK is not valid | One private JWK object, not a JWKS with a `keys` array. Check `kid`, `alg`, key type, the private values, UTF-8 encoding, and the 65,536-byte limit. |
+| The key has no private values | You have the public JWK. Use the private half, the one you saved when the key pair was created. |
 
 ## X.509 certificate
 
 | Problem | Check |
 | --- | --- |
-| Certificate not found | Check the service account's `CurrentUser\My` store, then `LocalMachine\My`. The interactive administrator has a different CurrentUser store. |
-| Thumbprint is rejected | Enter the 40-character hexadecimal certificate thumbprint. Spaces are permitted. |
-| Private key cannot be used | Grant the MIM Synchronization Service account access to the private key. Check HSM, TPM, smart-card, or provider-specific access requirements. |
-| Certificate is not valid | Check `NotBefore`, `NotAfter`, and the MIM server time. |
-| Certificate key is not supported | Use RSA with at least 2048 bits, or EC P-256, P-384, or P-521. |
+| Certificate not found | The connector searches `CurrentUser\My` for the **service account**, then `LocalMachine\My`. Your own `CurrentUser` store is a different store, and the connector cannot see it. |
+| More than one certificate with that thumbprint | Two copies exist in the same store. Remove the one you are not using. |
+| The thumbprint is rejected | It must be exactly 40 hexadecimal characters. Spaces are stripped for you, so pasting from the certificate dialog is fine. |
+| The private key cannot be used | Grant the MIM Synchronization Service account read access to the private key (`certlm.msc` > **All Tasks** > **Manage Private Keys**). For a TPM or HSM, check the provider's own access rules, and that using the key needs no interactive step. |
+| The certificate is not valid | Check `NotBefore`, `NotAfter`, and the MIM server's clock. |
+| The key type is not supported | RSA of at least 2048 bits, or EC on P-256, P-384, or P-521. |
+| Okta rejects the assertion after a certificate change | A new certificate means a new thumbprint, so a new `kid`. Register the new public JWK in Okta. See [key rotation](../authentication/dpop-and-key-rotation.md). |
 
 ## Schema and imports
 
 | Problem | Check |
 | --- | --- |
-| Custom user attribute is missing | Add it to the default Okta user profile, then retrieve the MIM schema again. |
-| `user` or `group` is missing | Grant the matching OAuth read or manage scope, then retrieve the MIM schema again. |
-| Attributes are import-only | Grant the matching OAuth manage scope, then retrieve the MIM schema again. |
-| Delta Import reports no starting point | Run a Full Import for that object type. |
-| Import is slow | Compare enumeration and processing timings in the management agent log. Check selected factor attributes, group `member`, import concurrency, object count, group size, page-size settings, and Okta rate limits. |
-| MIM imported-object count is higher than the user count | The MIM count includes every selected object type. Compare the separate user and group counts in the management agent log. |
-| Expected groups are missing | Check the selected object types and the **Include built-in groups** and **Include app groups** settings. |
-| Import returns no objects | Check object-type selection, tenant contents, OAuth scopes, Okta role resource sets, and group import settings. |
+| A custom user attribute is missing | Add it to the default Okta user profile, then retrieve the schema again. |
+| `user` or `group` is missing entirely | Grant the matching read or manage scope, then retrieve the schema again. |
+| Attributes are import-only when you expected to export | Grant the matching manage scope, then retrieve the schema again. |
+| Delta Import says it has no starting point | Run a Full Import for that object type. |
+| The import is slow | Compare the enumeration and processing timings in the log. Then look at the selected factor attributes, group `member`, import concurrency, object and group sizes, page size, and Okta rate limits. |
+| MIM's imported-object count is higher than the user count | It counts every selected object type together. The log has the separate counts. |
+| Expected groups are missing | Check the object type selection and the **Include built-in groups** and **Include app groups** settings. |
+| The import returns nothing at all | Check object type selection, whether the tenant actually holds those objects, the OAuth scopes, the role's resource set, and the group import settings. |
 
 ## Exports
 
 | Problem | Check |
 | --- | --- |
-| Create failed but the object exists in Okta | Import and reconcile the object before retrying. A later activation or membership action may have failed after creation. |
-| Built-in or app group update fails | Remove outbound flows and deletion scoping for `BUILT_IN` and `APP_GROUP` groups. |
-| Suspension fails | Check the current Okta user status. Export `suspended`, not `status`. |
-| Permanent deletion is not confirmed | Run a Full Import. |
-| Membership change returns `403` | Check the group and user resource sets and the group membership role permissions. |
+| A create failed but the object exists in Okta | Exports are not transactional. A later activation or membership call failed after the create succeeded. Import and reconcile the object rather than retrying the create. |
+| An update to a built-in or app group fails | Only `OKTA_GROUP` groups are writable. Remove the outbound flows and deletion scoping that reach the others. |
+| Suspension fails | Check the user's current Okta status, and confirm you are exporting `suspended` rather than `status`. |
+| A permanent delete is never confirmed | Run a Full Import. A delta import cannot see an object Okta no longer holds. |
+| A membership change returns `403` | Membership touches both objects. Check the group and user resource sets, and both membership permissions. |
+| A reprovisioned user is rejected as a duplicate login | The user was deactivated, not deleted, and Okta still holds the login. Reactivate the user in Okta. |
 
 ## Passwords
 
 | Problem | Check |
 | --- | --- |
-| Password management is not invoked | MIM password synchronization, PCNS or source configuration, connector joins, and target management agent selection. |
-| Password is rejected | Okta password policy, user status, authentication provider, user permissions, and `okta.users.manage`. |
-| Password change is rejected | The current password and all password-set requirements. |
+| Password operations never reach the connector | MIM password synchronization configuration, PCNS or the source system, the connector joins, and whether the Okta management agent is selected as a target. |
+| The password is rejected | Okta password policy, the user's status and authentication provider, the credential permissions on the role, and `okta.users.manage`. |
+| A password change is rejected but a set works | The current password MIM supplied did not match. Everything that applies to a set applies to a change as well. |

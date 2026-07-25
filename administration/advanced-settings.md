@@ -1,14 +1,20 @@
+---
+description: Optional tuning settings held in the management agent's appsettings.json file.
+---
+
 # Advanced settings
 
-Advanced settings are stored in:
+Almost no installation needs to change anything on this page. The defaults are the right answer unless you have measured a reason to move.
+
+The settings live in:
 
 ```text
 C:\Program Files\Lithnet\Okta Management Agent\appsettings.json
 ```
 
-Stop active run profiles before editing the file. Restart the MIM Synchronization Service after saving a change.
+Stop any active run profiles before editing the file, and restart the MIM Synchronization Service afterwards.
 
-Keep the `OktaMA` JSON object and change only the setting that needs tuning. A setting that is not already present in the installed file can be added to that object. For example:
+Keep the `OktaMA` object and change only what you need. A setting that is not already in the installed file can be added to that object:
 
 ```json
 {
@@ -21,32 +27,28 @@ Keep the `OktaMA` JSON object and change only the setting that needs tuning. A s
 }
 ```
 
-HTTP proxy settings are provided through the standard .NET environment variables, not this file. See [Configure an HTTP proxy](../installation/proxy.md).
+Proxy configuration is not here. It comes from the standard .NET environment variables, described in [Configure an HTTP proxy](../installation/proxy.md).
 
 ## UserListPageSize
 
-Sets the number of users requested on each page. The default is `200`.
-
-Use a positive value no greater than `200`. Smaller values increase the number of API requests. Use the default unless a different value is required for the Okta organization.
+Number of users requested per page. Default `200`, which is also the Okta maximum. Use a positive value no greater than `200`. A smaller page size means more requests for the same number of users.
 
 ## GroupListPageSize
 
-Sets the number of groups requested on each page. The default is `-1`, which uses the Okta default.
-
-Use a positive value to specify a page size. Okta recommends a value no greater than `200`. Smaller values increase the number of API requests.
+Number of groups requested per page. Default `-1`, which lets Okta choose. Set a positive value to fix it; Okta recommends no more than `200`.
 
 ## UserImportConcurrency
 
-Sets the maximum number of users processed concurrently after they are returned by Okta. This includes any additional factor requests required by the selected schema.
+Maximum number of users processed at once after Okta returns them, including any factor requests the selected schema requires.
 
-When the setting is omitted, the default is twice the number of logical processors, capped at `8`. A value less than `1` is treated as `1`.
+The default is twice the number of logical processors, capped at `8`. A value below `1` is treated as `1`.
 
-Increase this value only after reviewing import duration and Okta rate-limit behaviour. Higher values can reduce processing time when factor attributes are selected, but also allow more requests to run concurrently.
+Raising this can shorten an import when factor attributes are selected, because those are per-user API calls. It also puts more concurrent requests against the Okta rate limit. Read the import timings in the log before changing it.
 
 ## GroupImportConcurrency
 
-Sets the maximum number of groups processed concurrently after they are returned by Okta. This includes the additional membership request made when the `member` attribute is selected.
+The same, for groups, including the membership request made when `member` is selected. Same default, same caution.
 
-When the setting is omitted, the default is twice the number of logical processors, capped at `8`. A value less than `1` is treated as `1`.
+## ConnectionLimit
 
-Increase this value only after reviewing import duration and Okta rate-limit behaviour.
+Maximum HTTP connections held open per server. Default `1000`. There is no normal reason to change this.

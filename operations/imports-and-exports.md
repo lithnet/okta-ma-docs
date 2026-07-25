@@ -1,25 +1,35 @@
+---
+description: What each run operation does against Okta, and where the edges are.
+---
+
 # Imports and exports
 
 ## Full Import
 
-A Full Import reads all selected users and groups. Run it before the first Delta Import and after changing object selection, group import settings, or schema configuration.
+Keep one in the schedule. It is the only operation that will notice an object permanently deleted from Okta, because a delta import can only report on objects Okta can still return.
 
-Schedule periodic full imports. Okta cannot return an object after it has been permanently deleted, so a Delta Import cannot detect that deletion.
+Run one after changing the group import settings on the Global Parameters page, since those change which groups Okta is asked for.
 
 ## Delta Import
 
-A Delta Import reads users and groups changed since the previous successful import. If no starting point is available, run a Full Import.
+The watermark is the Okta `lastUpdated` value. Groups carry `lastMembershipUpdated` as well, so a membership change is picked up even when the group profile itself has not changed.
 
-After an export, run a Delta Import and Delta Synchronization to confirm the changes. Use a Full Import to confirm a permanent deletion.
+A permanent delete is the one thing a delta import cannot confirm. Use a full import for those.
 
 ## Export
 
-An Export sends pending adds, updates, and deletes to Okta.
+Exports are not transactional, and this is the thing to design around. A single object's export can be several API calls, and any one of them can fail after the earlier ones have succeeded:
 
-Some operations can complete partially. For example, a user can be created before activation fails, or a group can be created before a membership update fails. Check the object in Okta and run an import before retrying a failed create.
+* A user can be created and its activation fail.
+* A user can be created and a suspension fail.
+* A group can be created and a membership assignment fail.
+
+So when a create reports an error, look at Okta before retrying. The object is quite possibly there. Import and reconcile it rather than exporting the create a second time, which Okta will reject as a duplicate.
 
 ## Rate limits
 
-Okta rate limits apply to all management agent operations. Import duration and API usage increase when factor attributes or group membership are selected. Other applications using the same Okta organization also consume its rate limits.
+Every import and export consumes the Okta org's rate limit, and so does everything else using that org. The management agent has no way to reserve capacity.
 
-Use the per-object enumeration and processing timings in the [management agent log](../administration/logging-and-monitoring.md#reading-import-diagnostics) to identify where an import is spending time. Page-size and concurrency overrides are described in [Advanced settings](../administration/advanced-settings.md).
+Import cost is driven mostly by object count and by the per-object attributes: `enrolledFactors` and `availableFactors` each cost one call per user, and group `member` costs one call per group.
+
+The management agent log records the enumeration and per-object processing time separately, which is how you tell a slow Okta listing from slow per-object processing. See [reading import diagnostics](../administration/logging-and-monitoring.md#reading-import-diagnostics). Page size and concurrency can be tuned from [Advanced settings](../administration/advanced-settings.md), but read the timings first.

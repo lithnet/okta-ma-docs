@@ -1,66 +1,56 @@
+---
+description: The order of work, from an empty MIM server to a working import and export.
+---
+
 # Getting started
 
-This guide will take you through setting up the Okta Management Agent and completing the first import.
+Work through the steps below. Each one links to the page that covers it.
 
-## Step 1: Decide what MIM will manage
+## Step 1: Agree what MIM will manage
 
-Decide whether MIM needs to manage users, groups, or both.
+Decide whether MIM imports users, groups, or both, and whether it only imports them or also writes back. This decides which OAuth scopes and Okta admin permissions you ask for, so settle it before anyone touches Okta.
 
-For users, decide whether MIM will only import them or will also create, update, suspend, deactivate, delete, or set passwords.
-
-For groups, decide whether MIM will only import them or will also create groups and manage membership. MIM can optionally import Okta built-in groups and groups created by other applications, but these groups are read-only.
-
-Review [supported objects and operations](../getting-started/capabilities.md) before continuing.
+[Supported objects and operations](../getting-started/capabilities.md) lists what is available.
 
 ## Step 2: Choose an authentication method
 
-Choose one of the following options:
+Pick one:
 
-* [API token](../authentication/api-token.md): The shortest setup process. Use this for an existing deployment or when scoped OAuth access is not required.
-* [OAuth with a private JWK](../authentication/private-jwk.md): Use this when a private key file can be stored on the MIM server.
-* [OAuth with an X.509 certificate](../authentication/x509-certificate.md): Use this when the private key must be non-exportable or stored in a TPM, HSM, smart card, or Windows certificate store.
+* [API token](../authentication/api-token.md), the quickest to stand up
+* [OAuth with a private JWK](../authentication/private-jwk.md), when a key file on the MIM server is acceptable
+* [OAuth with an X.509 certificate](../authentication/x509-certificate.md), when the private key must be non-exportable or held in hardware
 
-The [authentication decision guide](authentication.md) provides more detail.
+[Choosing an authentication method](authentication.md) compares them in more detail.
 
-Complete the authentication guide for the selected method before moving to the next step. The guide will take you through the required Okta configuration.
+## Step 3: Prepare Okta
 
-## Step 3: Install the management agent
+Follow the guide for the method you chose. This is the Okta administrator's part, and it produces the values MIM needs: either an API token, or a client ID plus a registered public key.
 
-Confirm that the MIM server meets the [system requirements](system-requirements.md), then follow [Install or upgrade the management agent](install-and-upgrade.md).
+## Step 4: Install the management agent
 
-After installation, confirm that **Okta (Lithnet)** appears in the Create Management Agent dialog.
+Check the [system requirements](system-requirements.md), then run the installer. See [Install or upgrade](install-and-upgrade.md).
 
-## Step 4: Create the management agent
+If the MIM server needs a proxy to reach Okta, do [Configure an HTTP proxy](proxy.md) now.
 
-Follow [Create the management agent](create-the-management-agent.md) to:
+## Step 5: Create the management agent in MIM
 
-1. Configure connectivity and authentication
-2. Configure user and group behavior
-3. Select object types and attributes
-4. Configure joins, projections, filters, and attribute flows
-5. Configure deprovisioning
+Follow [Create the management agent](create-the-management-agent.md). This covers connectivity, global settings, object types, attributes, joins, flows, and deprovisioning.
 
-With OAuth authentication, the scopes granted to the Okta service app determine which object types and export operations MIM displays.
+The object-specific detail is in [Set up user management](../operations/users.md), [Set up groups and membership](../operations/groups.md), and [Set up password management](../operations/passwords.md).
 
-Use [Set up user management](../operations/users.md), [Set up groups and membership](../operations/groups.md), or both while configuring the object types, joins, attribute flows, and deprovisioning behavior.
+## Step 6: Create the run profiles
 
-## Step 5: Create the run profiles
+Full Import, Delta Import, Full Synchronization, Delta Synchronization, and Export.
 
-Create Full Import, Delta Import, Export, Full Synchronization, and Delta Synchronization run profiles. See [Run profiles](../configuration/run-profiles.md).
+## Step 7: Import, review, then export
 
-## Step 6: Run the first import
+1. Run Full Import. Check the object counts and any import errors.
+2. Run Full Synchronization. Review the joins, projections, disconnectors, and pending exports.
+3. Only when the pending exports look right, run Export.
+4. Run Delta Import and Delta Synchronization to confirm the export.
 
-1. Run Full Import.
-2. Review import errors and object counts.
-3. Run Full Synchronization.
-4. Review joins, projections, disconnectors, deletions, and pending exports.
+## Step 8: Test each operation you enabled
 
-Do not run the first export until the pending changes have been reviewed.
+Test the operations MIM will actually perform: create, update, suspend, unsuspend, deprovision, membership, password. Run a confirming import after each export. Use a full import to confirm a permanent delete.
 
-## Step 7: Test the enabled operations
-
-Test the operations that MIM will use, including create, update, lifecycle, membership, password, and delete operations where applicable.
-
-After each export, run Delta Import and Delta Synchronization to confirm the change. Use a Full Import to confirm a permanent deletion.
-
-Once the tests are complete, enable the normal run schedule. Continue running periodic full imports so MIM can detect objects that were permanently deleted from Okta.
+Then enable the normal schedule, and keep a periodic full import in it so MIM notices objects deleted outside MIM.

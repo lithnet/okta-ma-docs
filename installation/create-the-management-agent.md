@@ -1,72 +1,78 @@
+---
+description: Create the Okta management agent in MIM and work through its configuration pages.
+---
+
 # Create the management agent
 
-Complete the authentication guide for the selected method before starting this walkthrough. You should have the Okta organization URL and either an API token or the OAuth client ID and signing-key details ready.
+Finish the guide for your [authentication method](authentication.md) first. You should have your Okta org URL, and either an API token or a client ID plus the key details, before you start.
 
 ## Step 1: Create the management agent
 
 1. Open MIM Synchronization Service Manager.
-2. Select **Management Agents**.
-3. Select **Create**.
-4. Select **Okta (Lithnet)**.
-5. Enter a name and description.
+2. Select **Management Agents**, then **Create**.
+3. Select **Okta (Lithnet)**.
+4. Enter a name and description.
 
 ![Creating an Okta management agent in Synchronization Service Manager.](../images/v3/mim-create-management-agent.png)
 
-If the management agent type is not listed, close and reopen Synchronization Service Manager. Restart the MIM Synchronization Service if the product was installed or upgraded while the service was running.
+If the management agent type is not listed, close and reopen Synchronization Service Manager. If it is still missing, restart the MIM Synchronization Service. This is usually because the product was installed or upgraded while the service was running.
 
 ## Step 2: Configure connectivity
 
-Enter the settings for the selected authentication method:
+The fields you need depend on the authentication method:
 
 * [API token](../authentication/api-token.md#step-3-configure-mim)
-* [Private JWK](../authentication/private-jwk.md#step-4-configure-mim)
+* [Private JWK](../authentication/private-jwk.md#step-3-configure-mim)
 * [X.509 certificate](../authentication/x509-certificate.md#step-5-configure-mim)
 
-The tenant URL must be the Okta organization URL, such as `https://example.okta.com`. Do not use the `-admin` hostname.
+Two things catch people out here. **Tenant URL** is the Okta org URL, such as `https://example.okta.com`, not the `-admin` hostname and not an authorization server path. And the log file path has to be somewhere the MIM Synchronization Service account can write.
 
-Enter a log file path that the MIM Synchronization Service account can write to. See [Connectivity settings](../configuration/connectivity.md) for the complete field reference.
+[Connectivity settings](../configuration/connectivity.md) is the full field reference.
 
 ## Step 3: Configure global parameters
 
-Choose whether to import `BUILT_IN` and `APP_GROUP` groups. These groups are read-only.
+Three decisions on this page:
 
-Choose whether a user deletion will deactivate the user or permanently delete it.
-
-Choose whether new users will be activated automatically and whether Okta will send an activation email.
+* Whether to import `BUILT_IN` and `APP_GROUP` groups. Both are read-only.
+* Whether deprovisioning a user deactivates it or permanently deletes it.
+* Whether new users are activated on creation, and whether Okta sends them an activation email.
 
 ![The Global Parameters page.](../images/v3/mim-global-parameters.png)
 
-See [Global settings](../configuration/global-settings.md) for details.
+The deprovisioning choice also changes what a full import returns, so read [Global settings](../configuration/global-settings.md) before you settle it.
 
 ## Step 4: Select object types
 
 Select `user`, `group`, or both.
 
-With OAuth authentication, only the object types allowed by the granted scopes are displayed. A read scope produces an import-only object type; a manage scope adds the supported export operations. If an expected object type is missing, grant the corresponding read or manage scope in Okta and retrieve the schema again.
+With OAuth, only the object types your granted scopes allow are shown at all. If one you expected is missing, grant the matching read or manage scope in Okta and retrieve the schema again.
 
 ![Selecting the user and group object types.](../images/v3/mim-select-object-types.png)
 
 ## Step 5: Select attributes
 
-The `id` attribute is mandatory. Select the attributes required by joins, flows, filters, and reporting. Attribute directions are based on the Okta profile mutability and, for OAuth, whether the app has the read or manage scope.
+`id` is mandatory. Beyond that, select what your joins, flows, filters, and reporting actually use.
 
-Selecting `availableFactors`, `enrolledFactors`, or group `member` adds API requests during import. Select them only when the MIM solution needs them. See [Schema and attributes](../configuration/schema.md).
+Attribute directions come from the mutability set on the Okta profile and, with OAuth, from whether the app holds the read or manage scope.
+
+`availableFactors`, `enrolledFactors`, and group `member` each cost an extra API call per object during import. Select them only if you need them. [Schema and attributes](../configuration/schema.md) has the details.
 
 ![Selecting user profile and factor attributes.](../images/v3/mim-select-user-attributes.png)
 
 ## Step 6: Configure anchors
 
-Use `id` as the anchor for both users and groups.
+`id` is the anchor for both object types. The connector declares it in the schema, so there is nothing to choose.
 
-When provisioning a new object, use any unique temporary distinguished name, such as a GUID. The management agent replaces it with the Okta `id` after the object is created.
+The connector also uses the Okta `id` as the distinguished name on import. When MIM provisions a new object it has to supply a DN itself, so use any unique value, such as a GUID. The export returns the Okta `id` as the anchor, and the confirming import replaces the temporary DN with it. Run that confirming import before exporting any further changes to newly provisioned objects.
 
 ## Step 7: Configure synchronization rules
 
-Configure connector filters, joins, projections, and attribute flows for the MIM solution.
+Build the connector filters, joins, projections, and attribute flows your solution needs. Two connector-specific rules apply:
 
-Do not create an outbound flow for `status`. Use `suspended` for suspension and the global settings for activation and deprovisioning.
+* Flow `suspended` to suspend and unsuspend a user. Never flow `status`. It is import-only, and activation and deprovisioning are driven by the global settings instead.
+* Never flow anything to `BUILT_IN` or `APP_GROUP` groups. Only `OKTA_GROUP` groups are writable.
 
-Review the object-specific guides before configuring exports:
+The object-specific guides cover the rest:
 
 * [Users](../operations/users.md)
 * [Groups and membership](../operations/groups.md)
@@ -76,10 +82,10 @@ Review the object-specific guides before configuring exports:
 
 To deactivate or delete an Okta object, configure MIM to **Stage a delete of the object for the next export run**.
 
-For users, the **User deprovisioning action** global setting determines whether the user is deactivated or permanently deleted.
+For users, the **User deprovisioning action** global setting decides whether that delete deactivates the user or permanently deletes it. Group deletes are always permanent.
 
 ## Step 9: Create the run profiles
 
-Finish creating the management agent, then follow [Run profiles](../configuration/run-profiles.md) to create the import, synchronization, and export profiles.
+Finish the wizard and create the run profiles.
 
-Return to [Getting started](getting-started.md#step-6-run-the-first-import) for the first controlled import and synchronization.
+Then return to [Getting started](getting-started.md#step-7-import-review-then-export) for the first controlled import and synchronization. Keep a periodic Full Import in whatever schedule you end up with: Okta cannot return an object it no longer holds, so a delta import will never notice a deletion.

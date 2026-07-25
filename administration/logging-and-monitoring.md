@@ -1,71 +1,65 @@
+---
+description: Where the management agent records what it did, and what to watch in production.
+---
+
 # Logging and monitoring
 
-Use the MIM run history, management agent log, and Windows Application event log when investigating an operation.
+Three places record what happened, and you will usually need two of them together:
+
+* **MIM run history** for the run result, object counts, and per-object errors
+* **The management agent log** for what the connector was doing at the time
+* **The Windows Application event log** for warnings and errors worth alerting on
+
+Start with the run history error, then match its time against the management agent log.
 
 ## Management agent log
 
-The log path, level, and retention period are configured on the Connectivity page.
+The path, level, and retention are set on the Connectivity page. The file rolls daily, and **Number of days to retain logs** controls how many daily files are kept.
 
-Available log levels are:
+Levels are `Trace`, `Debug`, `Info`, `Warn`, `Error`, and `Fatal`. Run at `Info`. Drop to `Debug` or `Trace` only while reproducing a problem, then put it back.
 
-* `Trace`
-* `Debug`
-* `Info`
-* `Warn`
-* `Error`
-* `Fatal`
-
-Use `Info` for normal operation. Use `Debug` or `Trace` while reproducing a problem, then return to `Info`.
-
-The MIM Synchronization Service account must be able to create and append to the log file.
-
-Log timestamps use the MIM server's local time.
+Timestamps are the MIM server's local time. The MIM Synchronization Service account has to be able to create and append to the file.
 
 ## Reading import diagnostics
 
-At `Info` level, an import records the number of users and groups returned by Okta, the time spent enumerating each object type, the processing concurrency, and the time spent on additional factor or membership requests. These entries make it possible to distinguish a slow Okta listing request from slow per-object processing.
+At `Info` level an import records, for each object type, how many objects Okta returned, how long the enumeration took, the processing concurrency, and how long any factor or membership requests took.
 
-The final MIM import count is the combined number of connector-space entries produced for all selected object types. For example, an import containing 52 users and 52 groups reports 104 imported objects. Use the separate user and group enumeration entries in the management agent log when reconciling that total.
+That split is what makes a slow import diagnosable. A long enumeration time with fast processing points at Okta or at rate limiting. Fast enumeration with long processing points at the per-object work, which in practice means the factor or membership attributes.
 
-If `availableFactors`, `enrolledFactors`, or group `member` is selected, the log also records the additional request count, returned-value count, failures, and elapsed time. Use these figures before changing page sizes or import concurrency.
+Where those attributes are selected, the log also records the number of extra requests made, the values returned, any failures, and the elapsed time. Read those figures before you touch page sizes or concurrency in [Advanced settings](advanced-settings.md).
+
+One number that regularly causes confusion: MIM reports a single imported-object count covering every selected object type. An import of 52 users and 52 groups reports 104. The management agent log has the two counts separately.
 
 ## Windows event log
 
-Warnings and errors are written to the Windows **Application** log with the source:
+Warnings and errors are written to the **Application** log with the source:
 
 ```text
 Lithnet Okta MA
 ```
 
-## MIM run history
-
-Use MIM run history to review the run result, object counts, discovery errors, and export errors. Open the individual error details and match the run time with the management agent log.
-
-## Monitoring
-
-Monitor:
+## What to monitor
 
 * Failed run profiles
-* Unexpected zero-object imports
+* An import that returns zero objects when it should not
 * Import and export error counts
-* Changes in run duration
+* Run durations drifting upwards
 * Okta rate-limit errors
-* Log file growth and write failures
-* API-token validity or OAuth app changes
-* Certificate expiry when X.509 authentication is used
-* Completion of scheduled full imports
+* Log file growth, and failures to write the log
+* API token validity, or changes to the OAuth app
+* Certificate expiry, if you use X.509 authentication
+* That the scheduled full import is actually completing
 
-## Support information
+## Raising a support request
 
-Collect the following when raising a support request:
+Have this ready:
 
-* Product and MIM versions
-* Management agent and run profile names
-* Run start time and time zone
-* MIM run-history details
+* The product and MIM versions
+* The management agent and run profile names
+* The run start time, and the server's time zone
+* The MIM run history detail
 * The matching management agent log entries
-* Windows Application events from `Lithnet Okta MA`
-* Authentication method
-* Certificate provider and store location when applicable
+* Any `Lithnet Okta MA` events from the Application log
+* The authentication method, and for X.509, the certificate provider and store location
 
-Remove API tokens, OAuth access tokens, private keys, passwords, and unrelated user data before sharing logs or screenshots.
+Strip API tokens, OAuth access tokens, private keys, passwords, and unrelated user data out of anything you send.

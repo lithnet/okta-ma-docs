@@ -1,6 +1,10 @@
+---
+description: What the management agent can and cannot do with Okta users and groups.
+---
+
 # Supported objects and operations
 
-The management agent supports `user` and `group` objects. Both use the Okta object `id` as their anchor.
+The management agent supports the `user` and `group` object types. Both use the Okta object `id` as the anchor.
 
 ## Users
 
@@ -9,13 +13,14 @@ The management agent supports `user` and `group` objects. Both use the Okta obje
 | Full import | Yes |
 | Delta import | Yes |
 | Create | Yes |
-| Update profile | Yes, according to the Okta user schema |
+| Update profile | Yes, for attributes the Okta user schema marks as writable |
+| Activate on create | Optional, with or without an Okta activation email |
 | Suspend and unsuspend | Yes |
 | Deactivate | Yes |
 | Permanently delete | Optional |
 | Set and change password | Yes |
 
-The user schema includes the base and custom attributes in the default Okta user profile.
+The user schema is built from the base and custom attributes of the default Okta user profile.
 
 ## Groups
 
@@ -23,23 +28,33 @@ The user schema includes the base and custom attributes in the default Okta user
 | --- | --- |
 | Full import | Yes |
 | Delta import | Yes |
-| Create | Yes, for `OKTA_GROUP` groups |
-| Update name and description | Yes, for `OKTA_GROUP` groups |
-| Add and remove members | Yes, for `OKTA_GROUP` groups |
-| Delete | Yes, for `OKTA_GROUP` groups |
+| Create | `OKTA_GROUP` only |
+| Update name and description | `OKTA_GROUP` only |
+| Add and remove members | `OKTA_GROUP` only |
+| Delete | `OKTA_GROUP` only |
 
-The management agent can also import `BUILT_IN` and `APP_GROUP` groups. These groups are read-only because they are managed by Okta or another application.
+`BUILT_IN` and `APP_GROUP` groups can be imported as read-only reference data. Okta or another application owns them, and the management agent will not write to them.
 
-## OAuth permissions
+## OAuth scopes and the schema
 
-The scopes granted to an OAuth service app determine which object types and operations appear in MIM. A read scope presents an import-only object type. A manage scope presents the supported import and export operations. See [OAuth service app configuration](../authentication/oauth-service-app.md).
+With OAuth authentication, the scopes granted to the service app decide what MIM sees when it retrieves the schema. A read scope produces an import-only object type. A manage scope adds the supported export operations. An object type with no scope is not presented at all. See [Create the OAuth service app](../authentication/oauth-service-app.md).
 
-API-token authentication presents both object types with their supported import and export operations. The account that created the token must have sufficient access in Okta.
+API-token authentication always presents both object types with all supported operations, because a token carries no scope information the connector can read. Select only what the token's owning account is allowed to do.
+
+## Deletion and deactivation
+
+The **User deprovisioning action** setting on the Global Parameters page changes both export and import behavior. Read this before you design deprovisioning rules.
+
+With **Deactivate**, a staged delete deactivates the user in Okta. Deactivated users are not presented to MIM, so a delta import confirms the delete. The user still exists in Okta and has to be deleted or reactivated there.
+
+With **Delete**, a staged delete deactivates and then permanently deletes the user. Deactivated users that still exist in Okta are imported normally. Only a full import can confirm the permanent delete, because a deleted object cannot be returned by any query.
+
+Group deletes are always permanent and are only confirmed by a full import.
 
 ## Limitations
 
-* A delta import cannot detect an object that has been permanently deleted from Okta. Schedule periodic full imports.
-* Selecting group membership adds a membership query for each imported group.
-* Selecting `availableFactors` or `enrolledFactors` adds factor queries for each imported user.
-* Okta API rate limits apply to imports and exports.
-* Join rules, projections, connector filters, and attribute flows must be configured for the MIM deployment.
+* The management agent cannot reactivate a deactivated Okta user. With the **Deactivate** setting the object leaves the connector space, so a later reprovision is exported as a create, which Okta rejects because the login is still in use. Reactivate the user in Okta first.
+* Delta import cannot detect an object that was deleted outside MIM. Schedule a periodic full import.
+* Selecting group `member` adds one membership query per imported group. Selecting `availableFactors` or `enrolledFactors` adds one query per imported user, each.
+* Okta rate limits apply to every import and export, and are shared with everything else using the org.
+* Exports are not transactional. A create can succeed and a following activation, suspension, or membership change can fail. See [Imports and exports](../operations/imports-and-exports.md).

@@ -1,189 +1,225 @@
+---
+description: >-
+  Authenticate to Okta using a Windows certificate, so the private key can be
+  non-exportable or held in a TPM or HSM.
+---
+
 # OAuth with an X.509 certificate
 
-This guide will take you through preparing a certificate, creating the public JWKS required by Okta, creating the Okta service app, and configuring MIM.
+## Background
 
-At the end of this process you will have:
+Okta authenticates a service app by verifying a signed JWT against a public key it holds as a JWK. There are no certificates anywhere in that flow.
 
-* A certificate with a private key available to the MIM Synchronization Service account
-* A public JWKS file to add to Okta
-* An Okta API Services app with the required scopes and role
-* The client ID and certificate thumbprint configured in MIM
+This management agent bridges the two. You give it a certificate thumbprint. It finds the certificate in a Windows store, derives the public JWK from the certificate's public key, and signs each OAuth client assertion using the certificate's private key through the Windows cryptographic provider. You register that derived JWK in Okta.
 
-## Step 1: Do you already have a certificate?
+The reason for the detour is the private key. Because Windows holds it, it can be marked non-exportable, or live in a TPM or an HSM, and never exist as a file anywhere. Nothing else changes: to Okta this is an ordinary `private_key_jwt` service app.
 
-If you do not have a certificate, continue to [Step 2: Create a certificate](#step-2-create-a-certificate).
+Two things follow from that, and both trip people up:
 
-If you already have a certificate, go to [Step 3: Use an existing certificate](#step-3-use-an-existing-certificate).
+* **Okta never sees the certificate.** It receives one JWK containing a modulus and exponent, or a curve and coordinates. There is no chain, no CA, and no trust decision for Okta to make. A self-signed certificate is entirely normal here.
+* **The JWK `kid` is the certificate thumbprint.** That is what ties the key registered in Okta to the certificate on the MIM server, and it is why replacing or renewing the certificate always means registering a new key in Okta.
 
-The certificate can be self-signed or issued by a certificate authority. It must have a private key and meet the requirements in this guide.
+## What the certificate must be
 
-Okta does not receive or validate the certificate. The management agent uses the certificate to access its private key, while Okta receives only the matching public key in JWK format.
+The management agent checks all of this when it connects, so a mistake here surfaces the first time you retrieve the schema. The certificate must be:
 
-## Step 2: Create a certificate
+* Within its validity period
+* Backed by a private key the MIM Synchronization Service account can use
+* RSA of at least 2048 bits, or EC on P-256, P-384, or P-521
+* Permitted to sign, if it carries a Key Usage extension
 
-### Choose a certificate store
+Issuer, subject, SANs, and extended key usage are not checked. Self-signed and CA-issued both work.
 
-The management agent checks these stores in order:
+RSA keys sign with `RS256`. EC keys sign with `ES256`, `ES384`, or `ES512`, matching the curve.
 
-1. `CurrentUser\My` for the account running the MIM Synchronization Service
+## Step 1: Choose the certificate store
+
+This is the step that most often goes wrong, so decide it deliberately.
+
+The management agent looks for the thumbprint in two places, in this order:
+
+1. `CurrentUser\My` **of the account running the MIM Synchronization Service**
 2. `LocalMachine\My`
 
-Use `CurrentUser\My` when the MIM Synchronization Service account has a Windows profile and the certificate will be owned by that account. Run the certificate-creation command in the context of the service account. A key created by that account normally requires no additional private-key permissions.
+{% hint style="warning" %}
+`CurrentUser` means the service account, not you. A certificate sitting in the interactive administrator's personal store is invisible to the management agent. This is the usual cause of "certificate not found" when the certificate is plainly there in `certmgr.msc`.
+{% endhint %}
 
-Use `LocalMachine\My` when the certificate needs to be available machine-wide, the service account cannot have a user profile, or the cryptographic provider requires the machine store. The MIM Synchronization Service account must be granted access to the private key after the certificate is created.
-
-If you cannot start PowerShell as the service account, as is commonly the case with a group managed service account, use `LocalMachine\My` and grant that account access to the private key.
-
-Whichever store you choose, the certificate must be installed on the MIM server that runs the management agent.
-
-### Load the PowerShell tools
-
-Download [OktaManagementAgentKeys.ps1](../scripts/OktaManagementAgentKeys.ps1) to the MIM server, review it, and load it into PowerShell:
+Find out which account runs the service:
 
 ```powershell
+(Get-CimInstance Win32_Service -Filter "Name='FIMSynchronizationService'").StartName
+```
+
+Then pick a store:
+
+| Situation | Store | Extra work |
+| --- | --- | --- |
+| You can start PowerShell as the service account | `CurrentUser\My` | None. A key created by that account is already usable by it. |
+| Group managed service account, `LocalSystem`, or you do not have the password | `LocalMachine\My` | Grant the service account read access to the private key. |
+| The cryptographic provider requires the machine store, or the key is shared | `LocalMachine\My` | Grant the service account read access to the private key. |
+
+Either way, the certificate has to be installed on the MIM server that runs the management agent.
+
+## Step 2: Create the certificate
+
+Skip to [Step 3](#step-3-export-the-public-jwk) if you already have a certificate that meets the requirements above.
+
+Download [OktaManagementAgentKeys.ps1](https://github.com/lithnet/okta-ma-docs/blob/master/scripts/OktaManagementAgentKeys.ps1) to the MIM server, review it, and load it:
+
+```powershell
+Invoke-WebRequest -Uri 'https://raw.githubusercontent.com/lithnet/okta-ma-docs/master/scripts/OktaManagementAgentKeys.ps1' -OutFile '.\OktaManagementAgentKeys.ps1'
+
 . .\OktaManagementAgentKeys.ps1
 ```
 
-Create the output directory before running the examples. The script will not create a missing directory.
+`New-OktaManagementAgentCertificate` creates a non-exportable signing certificate and writes its public JWK. The output directory has to exist already, and an existing output file needs `-Force` to replace.
 
-If the output file already exists, remove it or add `-Force` to the command to replace it.
+Run whichever of the following applies, as the account whose store you chose in Step 1.
 
-### Create an RSA certificate
-
-The following command creates a non-exportable 3072-bit RSA certificate in `CurrentUser\My` and writes its public JWKS to `C:\Temp`:
+### RSA
 
 ```powershell
 $result = New-OktaManagementAgentCertificate `
-    -Subject 'CN=Lithnet Okta Management Agent' `
     -KeyType RSA `
     -RsaKeyLength 3072 `
     -StoreLocation CurrentUser `
-    -OutputPath 'C:\Temp\okta-ma-public.jwks.json'
+    -OutputPath 'C:\Temp\okta-ma-public.jwk.json'
 
-$result | Format-List Thumbprint, StoreLocation, JwksPath
+$result | Format-List Thumbprint, StoreLocation, JwkPath
 ```
 
-To create the certificate in `LocalMachine\My`, open PowerShell as an administrator and change `-StoreLocation`:
+### EC
 
 ```powershell
 $result = New-OktaManagementAgentCertificate `
-    -Subject 'CN=Lithnet Okta Management Agent' `
-    -KeyType RSA `
-    -RsaKeyLength 3072 `
-    -StoreLocation LocalMachine `
-    -OutputPath 'C:\Temp\okta-ma-public.jwks.json'
-```
-
-Open the certificate in **Certificates (Local Computer)**, select **All Tasks** > **Manage Private Keys**, and grant the MIM Synchronization Service account read access.
-
-### Create an EC certificate
-
-The following command creates a P-256 certificate:
-
-```powershell
-$result = New-OktaManagementAgentCertificate `
-    -Subject 'CN=Lithnet Okta Management Agent' `
     -KeyType P-256 `
     -StoreLocation CurrentUser `
-    -OutputPath 'C:\Temp\okta-ma-public.jwks.json'
+    -OutputPath 'C:\Temp\okta-ma-public.jwk.json'
 ```
 
-`P-384` and `P-521` are also supported. Change `-StoreLocation` to `LocalMachine` if required, then grant the service account access to the private key.
+`P-384` and `P-521` are also accepted.
 
-### Create a TPM-backed certificate
+### TPM-backed
 
-Windows exposes a TPM through the Microsoft Platform Crypto Provider. The following command creates a non-exportable RSA key using that provider:
+Windows exposes the TPM through the Microsoft Platform Crypto Provider. Name it with `-Provider`:
 
 ```powershell
 $result = New-OktaManagementAgentCertificate `
-    -Subject 'CN=Lithnet Okta Management Agent TPM' `
-    -KeyType RSA `
-    -RsaKeyLength 2048 `
+    -KeyType P-256 `
     -StoreLocation CurrentUser `
     -Provider 'Microsoft Platform Crypto Provider' `
-    -OutputPath 'C:\Temp\okta-ma-public.jwks.json'
+    -OutputPath 'C:\Temp\okta-ma-public.jwk.json'
 ```
 
-The same certificate-store rule applies to a TPM-backed key: run the example as the MIM Synchronization Service account, or change the store to `LocalMachine` and grant the service account access to the key.
+{% hint style="info" %}
+Use an EC key in a TPM. TPM 2.0 caps RSA at 2048 bits, so a 3072-bit or 4096-bit RSA key will not be created, and P-256 is the one curve every TPM 2.0 device supports. Anything beyond P-256 depends on the particular TPM.
+{% endhint %}
 
-For an HSM or smart card, create or enroll the certificate using the provider's tools. Confirm that the MIM Synchronization Service account can use the key without an interactive prompt, then follow the existing-certificate path below.
+RSA still works if you need it, at `-RsaKeyLength 2048`.
 
-The certificate and public JWKS are ready. Continue to [Step 4: Create the Okta service app](#step-4-create-the-okta-service-app).
+### HSM
 
-## Step 3: Use an existing certificate
+Create or enroll the certificate with the HSM vendor's own tooling, then treat it as an existing certificate and continue at Step 3.
 
-### Check the certificate
+The key has to be usable by the MIM Synchronization Service account without any interactive step. There is nobody at the console during a scheduled run to authorize the use of a key.
 
-The certificate must:
+### Subject and expiry
 
-* Be within its validity period
-* Have an associated private key
-* Permit digital signatures when a Key Usage extension is present
-* Use RSA with at least 2048 bits, or ECDSA with P-256, P-384, or P-521
-* Allow the MIM Synchronization Service account to use the private key
+The certificate is created with the subject `CN=Lithnet Okta Management Agent` and a validity of two years. Add `-Subject` and `-NotAfter` to any of the commands above to change either:
 
-Install the certificate in the service account's `CurrentUser\My` store or in `LocalMachine\My`. If it is installed in `LocalMachine\My`, grant the MIM Synchronization Service account access to the private key.
+```powershell
+$result = New-OktaManagementAgentCertificate `
+    -Subject 'CN=Okta MA (MIM01)' `
+    -NotAfter (Get-Date).AddYears(3) `
+    -StoreLocation CurrentUser `
+    -OutputPath 'C:\Temp\okta-ma-public.jwk.json'
+```
 
-### Create the public JWKS
+Whatever expiry you settle on, put the date somewhere you will see it coming. Renewal is work in Okta as well as in MIM.
 
-Load the PowerShell tools:
+### If you used the LocalMachine store
+
+Change `-StoreLocation` to `LocalMachine` in any of the commands above, and run PowerShell as an administrator. Then grant the service account access to the key:
+
+1. Open `certlm.msc`.
+2. Find the certificate under **Personal** > **Certificates**.
+3. Right-click it, then **All Tasks** > **Manage Private Keys**.
+4. Add the MIM Synchronization Service account with **Read** permission.
+
+The certificate and its public JWK are ready. Go to [Step 4](#step-4-register-the-public-key-in-okta).
+
+## Step 3: Export the public JWK
+
+For a certificate you already have, load the tooling and convert it by thumbprint:
 
 ```powershell
 . .\OktaManagementAgentKeys.ps1
-```
 
-Use the certificate thumbprint to create the public JWKS:
-
-```powershell
-ConvertTo-OktaPublicJwks `
+ConvertTo-OktaPublicJwk `
     -Thumbprint '0123456789ABCDEF0123456789ABCDEF01234567' `
-    -OutputPath 'C:\Temp\okta-ma-public.jwks.json'
+    -OutputPath 'C:\Temp\okta-ma-public.jwk.json'
 ```
 
-The thumbprint form checks the account running PowerShell's `CurrentUser\My` store before `LocalMachine\My`. This matches the management agent when PowerShell is running as the MIM Synchronization Service account.
+The thumbprint form searches `CurrentUser\My` then `LocalMachine\My`, the same order the management agent uses. Run PowerShell as the service account and it resolves to exactly the certificate the connector will find.
 
-If you are running PowerShell as a different account, provide the certificate directly from the required store:
+If you are running as a different account, name the store instead so there is no ambiguity:
 
 ```powershell
 Get-Item 'Cert:\LocalMachine\My\0123456789ABCDEF0123456789ABCDEF01234567' |
-    ConvertTo-OktaPublicJwks -OutputPath 'C:\Temp\okta-ma-public.jwks.json'
+    ConvertTo-OktaPublicJwk -OutputPath 'C:\Temp\okta-ma-public.jwk.json'
 ```
 
-The script writes only the public key to the JWKS file. The private key remains in the certificate store or hardware provider.
+Only the public key is written. The private key stays in the certificate store or the hardware provider.
 
-Open the output file before continuing and confirm that it contains a `keys` collection with the expected `kid` and `alg`. The `kid` is the certificate thumbprint. The file must not contain a private `d` value.
+The result looks like this. It is safe to email, paste into a ticket, or hand to your Okta administrator:
 
-## Step 4: Create the Okta service app
+```json
+{
+  "kty": "RSA",
+  "use": "sig",
+  "kid": "0123456789ABCDEF0123456789ABCDEF01234567",
+  "alg": "RS256",
+  "n": "u3mF5vdnnF4ukOZtahidaki0wgPr62jwVBeeIa...",
+  "e": "AQAB"
+}
+```
 
-Open [Create the OAuth service app](oauth-service-app.md) and follow the walkthrough.
+If you need a JWKS document instead, for a JWKS endpoint or the Okta management API, `ConvertTo-OktaPublicJwks` takes the same parameters and wraps the key in a `keys` array. The Admin Console does not want that form.
 
-When the Okta guide asks for the public key, open `C:\Temp\okta-ma-public.jwks.json` and add its contents to the app. Do not export or upload a PFX file. Record the client ID when the app is created.
+## Step 4: Register the public key in Okta
 
-Return to this page after the public key, OAuth scopes, and administrative role have been configured.
+Follow [Create the OAuth service app](oauth-service-app.md), pasting the contents of `okta-ma-public.jwk.json` at the public key step. Record the client ID.
+
+{% hint style="warning" %}
+Hand over the JWK file and nothing else. Exporting the certificate defeats the point, and a PFX would carry the private key you just went to the trouble of protecting.
+{% endhint %}
+
+Come back here once the app has its public key, scopes, and admin role.
 
 ## Step 5: Configure MIM
 
 On the management agent Connectivity page:
 
-1. Select **OAuth 2.0 (X.509 certificate)**.
-2. Enter the Okta app client ID in **OAuth client ID**.
-3. Enter the certificate thumbprint in **Certificate thumbprint**.
-4. Enter the Okta organization URL in **Tenant URL**.
-5. Complete the log and timeout settings.
+1. Set **Authentication method** to **OAuth 2.0 (X.509 certificate)**.
+2. Enter the app's client ID in **OAuth client ID**.
+3. Enter the certificate thumbprint in **Certificate thumbprint**. Spaces are stripped, so pasting it out of the certificate dialog is fine.
+4. Enter your Okta org URL in **Tenant URL**, for example `https://example.okta.com`. Not the `-admin` hostname.
+5. Set the log file path and log level.
 6. Save the page.
 
 ![Connectivity settings for X.509 certificate authentication.](../images/v3/mim-connectivity-x509.png)
 
-Only **OAuth client ID** and **Certificate thumbprint** are used for authentication when this method is selected. The API key and private JWK file path fields do not apply.
-
-The certificate thumbprint is also the JWK `kid`. Use the thumbprint reported by `New-OktaManagementAgentCertificate` or shown on the certificate.
-
-The management agent removes spaces from the entered thumbprint, then searches the MIM Synchronization Service account's `CurrentUser\My` store followed by `LocalMachine\My`.
+The Connectivity page shows the fields for all three authentication methods at once. With this method selected, only **OAuth client ID**, **Certificate thumbprint**, and **Tenant URL** are used. Leave **API key** and **Private JWK file path** empty.
 
 ## Step 6: Retrieve the schema
 
-Retrieve the management agent schema. The user and group object types shown by MIM should match the scopes granted to the Okta service app.
+Retrieve the management agent schema. This is the first point at which everything is exercised together: the certificate lookup, the private key, the OAuth token request, and the granted scopes. The object types and attribute directions MIM shows should match the scopes on the service app.
 
-If schema retrieval fails, see [X.509 certificate troubleshooting](../administration/troubleshooting.md#x509-certificate).
+If it fails, see [X.509 certificate troubleshooting](../administration/troubleshooting.md#x509-certificate).
 
-Continue with [Create the management agent](../installation/create-the-management-agent.md) to select object types, attributes, and configure synchronization rules.
+Then continue with [Create the management agent](../installation/create-the-management-agent.md).
+
+## Renewal and replacement
+
+A renewed certificate normally has a new key pair, so a new thumbprint, so a new `kid`. That means registering a new public key in Okta and updating the thumbprint in MIM. [Key and certificate rotation](dpop-and-key-rotation.md) covers doing that without an outage.
