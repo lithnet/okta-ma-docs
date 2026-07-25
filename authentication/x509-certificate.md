@@ -114,9 +114,10 @@ $result = New-OktaManagementAgentCertificate `
 
 {% hint style="info" %}
 Use an EC key in a TPM. TPM 2.0 caps RSA at 2048 bits, so a 3072-bit or 4096-bit RSA key can't be created, and P-256 is the only curve that every TPM 2.0 device supports. Support for anything beyond P-256 depends on the particular TPM.
-{% endhint %}
 
 RSA still works if you need it; use `-RsaKeyLength 2048`.
+
+{% endhint %}
 
 ### HSM
 
