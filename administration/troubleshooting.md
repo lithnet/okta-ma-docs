@@ -30,7 +30,7 @@ Keep two things in mind when troubleshooting. The connector does its real valida
 
 | Problem | Check |
 | --- | --- |
-| `invalid_client` | Client ID, tenant URL, whether the public key is actually registered on the app, that the `kid` matches, the signing algorithm, and certificate validity. |
+| `invalid_client` | Client ID, tenant URL, whether the public key is actually registered on the app, that the `kid` matches, and the signing algorithm. If you enabled certificate validity-period enforcement, also check the certificate dates. |
 | `invalid_scope` or `consent_required` | Grant `okta.schemas.read` and at least one user or group scope to the service app. |
 | The token is issued but an API call returns `403` | Scopes only control what appears in the token. Check the app's admin role and resource set, which control what Okta permits. |
 | Schema retrieves but an export fails | Test the role permission for that specific operation: user, lifecycle, password, group, membership, or delete. |
@@ -54,7 +54,7 @@ Keep two things in mind when troubleshooting. The connector does its real valida
 | More than one certificate with that thumbprint | Two copies exist in the same store. Remove the one you are not using. |
 | The thumbprint is rejected | It must be exactly 40 hexadecimal characters. Spaces are stripped for you, so pasting from the certificate dialog is fine. |
 | The private key cannot be used | Grant the MIM Synchronization Service account read access to the private key (`certlm.msc` > **All Tasks** > **Manage Private Keys**). For a TPM or HSM, check the provider's own access rules, and that using the key needs no interactive step. |
-| The certificate is not valid | Check `NotBefore`, `NotAfter`, and the MIM server's clock. |
+| The certificate validity period is rejected | This check is disabled by default. If you enabled `EnforceX509CertificateValidityPeriod` in `appsettings.json`, check `NotBefore`, `NotAfter`, and the MIM server's clock. |
 | The key type is not supported | RSA of at least 2048 bits, or EC on P-256, P-384, or P-521. |
 | Okta rejects the assertion after a certificate change | A new certificate means a new thumbprint, and therefore a new `kid`. Register the new public JWK in Okta. See [key rotation](../authentication/key-and-certificate-rotation.md). |
 

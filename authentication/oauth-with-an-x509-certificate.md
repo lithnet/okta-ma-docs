@@ -23,12 +23,13 @@ This design has two consequences that are worth understanding before you start:
 
 The management agent checks all of this when it connects, so a mistake here surfaces the first time you retrieve the schema. The certificate must be:
 
-* Within its validity period
 * Backed by a private key the MIM Synchronization Service account can use
 * RSA of at least 2048 bits, or EC on P-256, P-384, or P-521
 * Permitted to sign, if it carries a Key Usage extension
 
-Issuer, subject, SANs, and extended key usage are not checked. Both self-signed and CA-issued certificates work.
+Certificate validity dates are not checked by default because Okta receives only the derived public JWK. Issuer, subject, SANs, extended key usage, chain trust, and revocation are also not checked. Both self-signed and CA-issued certificates work.
+
+If your local policy requires `NotBefore` and `NotAfter` to be enforced, enable [`EnforceX509CertificateValidityPeriod`](../administration/advanced-settings.md#enforcex509certificatevalidityperiod) in `appsettings.json`.
 
 RSA keys sign with `RS256`. EC keys sign with `ES256`, `ES384`, or `ES512`, matching the curve.
 
@@ -127,7 +128,7 @@ The key must be usable by the MIM Synchronization Service account without any in
 
 ### Subject and expiry
 
-The certificate is created with the subject `CN=Lithnet Okta Management Agent` and a validity of two years. Add `-Subject` and `-NotAfter` to any of the commands above to change either:
+The certificate is created with the subject `CN=Lithnet Okta Management Agent` and a validity period of two years. Windows certificates require validity dates, but the management agent ignores them by default when it uses the certificate as a key container. Add `-Subject` and `-NotAfter` to any of the commands above to change either:
 
 ```powershell
 $result = New-OktaManagementAgentCertificate `
@@ -137,7 +138,7 @@ $result = New-OktaManagementAgentCertificate `
     -OutputPath 'C:\Temp\okta-ma-public.jwk.json'
 ```
 
-Whatever expiry you choose, record the date somewhere you'll see it before it arrives. Renewing the certificate involves work in both Okta and MIM.
+If your organization uses the certificate expiry as a key-rotation trigger, record the date somewhere you'll see it before it arrives. Renewing with a new key pair involves work in both Okta and MIM.
 
 ### If you used the LocalMachine store
 

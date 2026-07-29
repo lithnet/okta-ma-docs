@@ -47,5 +47,5 @@ Lithnet Okta MA
 * Okta rate-limit errors
 * Log file growth, and failures to write the log
 * API token validity, or changes to the OAuth app
-* Certificate expiry, if you use X.509 authentication
+* Certificate expiry, if you enabled validity-period enforcement or use expiry as a key-rotation trigger
 * That the scheduled full import is actually completing

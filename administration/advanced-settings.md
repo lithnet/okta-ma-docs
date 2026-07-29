@@ -1,10 +1,10 @@
 ---
-description: Optional tuning settings held in the management agent's appsettings.json file.
+description: Optional advanced settings held in the management agent's appsettings.json file.
 ---
 
 # Advanced settings
 
-Most installations never need to change these settings. Leave the defaults in place unless you've measured a reason to change them.
+Most installations never need to change these settings. Leave the defaults in place unless you have a specific operational or policy requirement.
 
 The settings live in:
 
@@ -22,7 +22,8 @@ Keep the `OktaMA` object and change only the settings you need. If a setting isn
     "UserListPageSize": 200,
     "UserImportConcurrency": 8,
     "GroupListPageSize": -1,
-    "GroupImportConcurrency": 8
+    "GroupImportConcurrency": 8,
+    "EnforceX509CertificateValidityPeriod": false
   }
 }
 ```
@@ -52,3 +53,11 @@ The same setting for groups, including the membership request made when `member`
 ## ConnectionLimit
 
 Maximum HTTP connections held open per server. Default `1000`. You should not normally need to change this.
+
+## EnforceX509CertificateValidityPeriod
+
+Controls whether the management agent enforces the `NotBefore` and `NotAfter` dates of the certificate selected for X.509 authentication. Default `false`.
+
+Okta receives the public JWK extracted from the certificate, not the certificate itself, so these dates are not part of Okta's authentication decision. With the default setting, the management agent can continue using the private key after the certificate's validity period ends.
+
+Set this to `true` only if your local certificate policy requires those dates to be enforced. The management agent then checks them when it connects and before it creates each new OAuth client assertion. This setting does not perform certificate-chain, issuer, trust, or revocation validation.
