@@ -23,4 +23,4 @@ See [Choosing an authentication method](authentication/choosing-an-authenticatio
 * [Releases](https://github.com/lithnet/okta-managementagent/releases)
 * [Source code](https://github.com/lithnet/okta-managementagent)
 * [Issue tracker](https://github.com/lithnet/okta-managementagent/issues)
-* [Lithnet enterprise support](https://lithnet.io/products/mim?utm_source=okta-ma-docs&utm_medium=docs&utm_campaign=mim-ups)
+* [Lithnet enterprise support](https://lithnet.io/products/mim)
